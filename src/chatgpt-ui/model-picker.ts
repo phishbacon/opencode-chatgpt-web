@@ -37,7 +37,10 @@ const NAMED_GPT6_ROWS = { sol: /^GPT[-\s]?6\s+Sol$/i, astra: /^GPT[-\s]?6\s+Astr
 // 2026-10-08 (388fca5), localized in 6.1.13: one row controls the whole family.
 // A match here is only a UI target. The caller still verifies version/name/effort.
 const SHARED_GPT6_ROW = /^(?:Latest|最新|최신|(?:GPT[-\s]?)?6(?:\s+Astra)?(?:\s+Pro)?)$/i;
-const GPT56_ROW = /^GPT[-\s]?5\.6\s+Sol(?:\s+Pro)?$/i;
+// 2026-11-24: the departing 5.6 row carries ChatGPT's notice appended to its
+// accessible name ("GPT-5.6 Sol Leaving on December 23"). A match here is only
+// a UI target; the caller still verifies version/name/effort from announcements.
+const GPT56_ROW = /^GPT[-\s]?5\.6\s+Sol(?:\s+Pro)?(?:\s+.*)?$/i;
 
 export async function chatGptModelOption(menu: Locator, requested: {
   version: "5.6" | "6"; name: "sol" | "astra";

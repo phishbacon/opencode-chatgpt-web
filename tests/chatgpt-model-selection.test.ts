@@ -21,6 +21,29 @@ test("model selection recognizes Latest in the launcher languages without accept
   }
 });
 
+test("5.6 row selection accepts ChatGPT's departure notice without matching other models", async () => {
+  for (const [label, accepted] of [
+    ["GPT-5.6 Sol", true],
+    ["GPT-5.6 Sol Pro", true],
+    ["GPT-5.6 Sol Leaving on December 23", true],
+    ["GPT-5.6 Sol Pro Leaving on December 23", true],
+    ["GPT-5.6", false], ["GPT-5.6 Solander", false], ["GPT-5.6.1 Sol", false],
+    ["GPT-6 Sol", false], ["GPT-5.6 Astra", false], ["GPT-6 Sol Leaving on December 23", false],
+  ] as const) {
+    const menu = { menu: {
+      getByRole: (_role: string, options: { name: RegExp }) => ({
+        count: async () => options.name.test(label) ? 1 : 0,
+        getAttribute: async () => "true",
+        waitFor: async () => { throw new Error("Requested family is absent"); },
+      }),
+      locator: () => ({ count: async () => 1, getAttribute: async () => "true" }),
+    } } as unknown as Parameters<typeof selectChatGptModelFamily>[0];
+    const selection = selectChatGptModelFamily(menu, "5.6", async () => menu);
+    if (accepted) expect(await selection).toBe(menu);
+    else await expect(selection).rejects.toThrow("could not be selected and verified");
+  }
+});
+
 test("family confirmation verifies the exact Sol or Pro version, including the old Latest picker", () => {
   expect(chatGptModelFamilyMatches(["5.6 High, 3 of 5."], "5.6", "high")).toBe(true);
   expect(chatGptModelFamilyMatches(["5.6 Extra High, 4 of 5."], "6", "xhigh")).toBe(false);
