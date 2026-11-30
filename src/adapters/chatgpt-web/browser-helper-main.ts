@@ -5,6 +5,7 @@ import type { CodexProviderConfig } from "../../types";
 import { ChatGptBrowserWorker, closeChatGptBrowserWorkers, type BrowserTurn } from "./browser-worker";
 import { ChatGptCompactionHandoffAccepted, ChatGptWebAdapterError } from "./adapter-error";
 import type { ChatGptWebCapabilities } from "./model";
+import type { ChatGptWebModelFamily } from "../../chatgpt-web-models";
 import { createProcessLineWriter } from "./process-line-writer";
 import { createBrowserHelperPromptSelection } from "./browser-helper-prompt-selection";
 import { isChatGptWebMultipartPartCount, type CompiledChatGptWebPrompt } from "./prompt";
@@ -26,7 +27,7 @@ interface RunMessage {
     traceId: string;
     modelId: string;
     reasoning?: string;
-    modelFamily?: "5.6" | "6";
+    modelFamily?: ChatGptWebModelFamily;
     capabilities: ChatGptWebCapabilities;
     nativeConnector?: boolean;
     resumeAvailable?: boolean;

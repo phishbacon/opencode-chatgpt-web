@@ -22,7 +22,7 @@ export type ChatGptWebZeroRiskBackendModel =
 
 export type ChatGptWebCodexEffort = "low" | "medium" | "high" | "xhigh" | "max" | "ultra";
 export type ChatGptWebAdapterEffort = "low" | "medium" | "high" | "xhigh" | "max";
-export type ChatGptWebModelFamily = "5.6" | "6";
+export type ChatGptWebModelFamily = "5.6" | "6" | "6.2";
 
 /**
  * Measured Plus browser transport windows, including the fixed hidden ChatGPT platform reserve.
@@ -117,6 +117,14 @@ export interface ChatGptWebTransportLimits {
   browserComposerCharLimit?: number;
 }
 
+/**
+ * GPT-6 and GPT-6.2 share the GPT-6 context profile. 6.2's own window is not measured, so it
+ * mirrors 6: Instant stays on standard context and Medium/High use the GPT-6 Bigger Context windows.
+ */
+function isGpt6Family(modelFamily?: ChatGptWebModelFamily): boolean {
+  return modelFamily === "6" || modelFamily === "6.2";
+}
+
 /** Account capabilities gate model availability, not access to staged context. */
 export function supportsChatGptWebBiggerContext(
   backendModel: string,
@@ -125,7 +133,7 @@ export function supportsChatGptWebBiggerContext(
 ): boolean {
   if (backendModel === CHATGPT_WEB_LUNA_BACKEND_MODEL) return effort === "low" || effort === "medium";
   return backendModel === CHATGPT_WEB_BACKEND_MODEL && (
-    modelFamily !== "6" || effort !== "low"
+    !isGpt6Family(modelFamily) || effort !== "low"
   );
 }
 
@@ -204,7 +212,7 @@ export function resolveChatGptWebContextLimits(
   }
   if (!capabilities.experimentalBiggerContext
     || !supportsChatGptWebBiggerContext(backendModel, effort, modelFamily)) return limits;
-  if (modelFamily === "6" && effort !== "max") {
+  if (isGpt6Family(modelFamily) && effort !== "max") {
     return contextLimits(
       capabilities.proAvailable ? CHATGPT_WEB_GPT6_SOL_BIGGER_CONTEXT_WINDOW : CHATGPT_WEB_GPT6_PLUS_BIGGER_CONTEXT_WINDOW,
       capabilities.proAvailable ? CHATGPT_WEB_GPT6_SOL_BIGGER_AUTO_COMPACT_TOKEN_LIMIT : CHATGPT_WEB_GPT6_PLUS_BIGGER_AUTO_COMPACT_TOKEN_LIMIT,
@@ -463,6 +471,30 @@ export const CHATGPT_WEB_LEGACY_MODEL_ROUTES: readonly ChatGptWebAutomaticModelR
 
 /** Group only efforts with identical context and compaction budgets. */
 export const CHATGPT_WEB_MODEL_ROUTES: readonly ChatGptWebAutomaticModelRoute[] = [
+  {
+    slug: "chatgpt-web/gpt-6.2-sol-instant",
+    displayName: "GPT-6.2 Sol Instant (Web)",
+    description: "GPT-6.2 Sol Instant through ChatGPT. Uses standard context even when Bigger Context is enabled.",
+    interactionMode: "automatic",
+    backendModel: CHATGPT_WEB_BACKEND_MODEL,
+    modelFamily: "6.2",
+    codexEffort: "low",
+    adapterEffort: "low",
+    supportedCodexEfforts: ["low"],
+    requiresPro: false,
+  },
+  {
+    slug: "chatgpt-web/gpt-6.2-sol",
+    displayName: "GPT-6.2 Sol (Web)",
+    description: "GPT-6.2 Sol with Medium, High, or account-supported Extra High. Experimental Bigger Context is available on Plus and Pro, with a context window sized for the account.",
+    interactionMode: "automatic",
+    backendModel: CHATGPT_WEB_BACKEND_MODEL,
+    modelFamily: "6.2",
+    codexEffort: "high",
+    adapterEffort: "high",
+    supportedCodexEfforts: ["medium", "high", "xhigh"],
+    requiresPro: false,
+  },
   {
     slug: "chatgpt-web/gpt-6-sol-instant",
     displayName: "GPT-6 Sol Instant (Web)",

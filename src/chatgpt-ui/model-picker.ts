@@ -1,4 +1,5 @@
 import type { Locator, Page } from "playwright-core";
+import type { ChatGptWebModelFamily } from "../chatgpt-web-models";
 
 // Control, slider, model rows and announcement formats roll out independently.
 // Keep their evidence here; do not choose an entire page version from one marker.
@@ -41,9 +42,12 @@ const SHARED_GPT6_ROW = /^(?:Latest|最新|최신|(?:GPT[-\s]?)?6(?:\s+Astra)?(?
 // accessible name ("GPT-5.6 Sol Leaving on December 23"). A match here is only
 // a UI target; the caller still verifies version/name/effort from announcements.
 const GPT56_ROW = /^GPT[-\s]?5\.6\s+Sol(?:\s+Pro)?(?:\s+.*)?$/i;
+// The 6.2 row's accessible name is exactly "6.2". Tolerate appended notices the
+// same way GPT56_ROW does; a match is only a UI target and is verified after selection.
+const GPT62_ROW = /^6\.2(?:\s+.*)?$/i;
 
 export async function chatGptModelOption(menu: Locator, requested: {
-  version: "5.6" | "6"; name: "sol" | "astra";
+  version: ChatGptWebModelFamily; name: "sol" | "astra";
 }): Promise<Locator> {
   if (requested.version === "6") {
     const named = menu.getByRole("menuitemradio", {
@@ -51,8 +55,11 @@ export async function chatGptModelOption(menu: Locator, requested: {
     });
     if (await named.count() > 0) return named;
   }
+  const row = requested.version === "5.6" ? GPT56_ROW
+    : requested.version === "6.2" ? GPT62_ROW
+      : SHARED_GPT6_ROW;
   return menu.getByRole("menuitemradio", {
-    name: requested.version === "5.6" ? GPT56_ROW : SHARED_GPT6_ROW,
+    name: row,
     exact: true, includeHidden: true,
   });
 }
