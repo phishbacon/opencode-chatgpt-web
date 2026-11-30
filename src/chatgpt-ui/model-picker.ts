@@ -93,8 +93,10 @@ export function parseChatGptModelAnnouncement(text: string): {
 } | undefined {
   // #875, shipped 2026-10-21 (6f43747): the active header can concatenate labels:
   // "5.6 Sol" + "5.6 Pro". Only collapse an identical repeated version.
+  // GPT-6's row label is the bare "6" (no Sol suffix), so its header reads
+  // "6" + "6 High"; the name part must be optional on both sides of the repeat.
   const normalized = text.normalize("NFKC").replace(/\p{Cf}/gu, "").replace(/\s+/g, " ").trim()
-    .replace(/^((?:GPT[-\s]?)?(\d+(?:\.\d+)?)\s+(?:Sol|Astra))\s+(?:GPT[-\s]?)?\2\s+/i, "$1 ");
+    .replace(/^((?:GPT[-\s]?)?(\d+(?:\.\d+)?)(?:\s+(?:Sol|Astra))?)\s+(?:GPT[-\s]?)?\2(?:\s+(?:Sol|Astra))?\s+/i, "$1 ");
   const match = /^(?:GPT[-\s]?)?(\d+(?:\.\d+)?)(?:\s+(Sol|Astra))?\s+([^\p{P}]+)(?:\p{P}|$)/iu.exec(normalized);
   if (!match) return undefined;
   const mode = match[3]!.trim();

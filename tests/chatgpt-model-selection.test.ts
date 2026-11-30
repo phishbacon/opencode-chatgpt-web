@@ -114,3 +114,17 @@ test("repeated picker version verifies GPT-5.6 Pro without accepting conflicting
   expect(chatGptModelFamilyMatches(["6 Astra 6 Pro"], "6", "max")).toBeTrue();
   expect(chatGptModelFamilyMatches(["6 Astra 6 Pro"], "6", "high")).toBeFalse();
 });
+
+test("bare-version picker headers collapse so GPT-6 verifies its own effort", () => {
+  // GPT-6's row label is "6" with no Sol suffix, so the header concatenates as "6" + "6 High".
+  const header = "6 6 High";
+  const evidence = ["6 High, 3 of 3.", "Use Left and Right arrow keys to adjust power", header];
+  expect(chatGptModelFamilyMatches(evidence, "6", "high")).toBeTrue();
+  expect(chatGptModelFamilyMatches(evidence, "6", "medium")).toBeFalse();
+  expect(chatGptModelFamilyMatches(evidence, "6.2", "high")).toBeFalse();
+  expect(chatGptModelFamilyMatches(evidence, "5.6", "high")).toBeFalse();
+  expect(chatGptModelFamilyMatches(["6 6 Instant"], "6", "low")).toBeTrue();
+  expect(chatGptModelFamilyMatches(["6.2 6.2 High"], "6.2", "high")).toBeTrue();
+  // A repeated but differing version must still be rejected.
+  expect(chatGptModelFamilyMatches(["6 6.2 High"], "6", "high")).toBeFalse();
+});
