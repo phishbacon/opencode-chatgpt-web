@@ -45,12 +45,16 @@ const LATEST_ROW = /^(?:Latest|最新|최신)$/i;
 // 2026-11-24: the departing 5.6 row carries ChatGPT's notice appended to its
 // accessible name ("GPT-5.6 Sol Leaving on December 23"). A match here is only
 // a UI target; the caller still verifies version/name/effort from announcements.
-const GPT56_ROW = /^GPT[-\s]?5\.6\s+Sol(?:\s+Pro)?(?:\s+.*)?$/i;
+// 2026-11-29: ChatGPT dropped "Sol" from the title, so the name is now
+// "GPT-5.6 Leaving on December 23". Accept either the Sol form or a notice after
+// the bare title, while still rejecting the neighbouring model names — "Solander"
+// would otherwise be swallowed by the notice branch once "Sol" is optional.
+const GPT56_ROW = /^GPT[-\s]?5\.6(?:\s+Sol(?:\s+Pro)?|\s+(?!Sol)(?!Astra)\S.*)+$/i;
 
 // #1013/#1023, Nov 25–29: ChatGPT renders the model title and its localized
 // retirement notice in separate spans. Only the first span identifies the model.
 const gpt56Title = '> [data-menu-row-content] > div:only-of-type > span:first-child:not([hidden], [aria-hidden="true"])'
-  + ':is(:text-is("GPT-5.6 Sol"), :text-is("GPT-5.6 Sol Pro"))';
+  + ':is(:text-is("GPT-5.6"), :text-is("GPT-5.6 Sol"), :text-is("GPT-5.6 Sol Pro"))';
 const gpt56Notice = gpt56Title + " + span:last-child";
 const noExplicitName = ":not([aria-label], [aria-labelledby])";
 const gpt56NoticeRow = `[role="menuitemradio"]${noExplicitName}:has(${gpt56Notice})`;

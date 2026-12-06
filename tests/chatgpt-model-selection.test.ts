@@ -27,6 +27,8 @@ test("5.6 row selection accepts ChatGPT's departure notice without matching othe
     ["GPT-5.6 Sol Pro", true],
     ["GPT-5.6 Sol Leaving on December 23", true],
     ["GPT-5.6 Sol Pro Leaving on December 23", true],
+    // ChatGPT dropped "Sol" from the title on 2026-11-29; the notice now follows a bare version.
+    ["GPT-5.6 Leaving on December 23", true],
     ["GPT-5.6", false], ["GPT-5.6 Solander", false], ["GPT-5.6.1 Sol", false],
     ["GPT-6 Sol", false], ["GPT-5.6 Astra", false], ["GPT-6 Sol Leaving on December 23", false],
   ] as const) {
