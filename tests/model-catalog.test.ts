@@ -122,13 +122,15 @@ describe("native /models augmentation", () => {
         ["sol-instant", proAvailable ? 111_193 : 41_000, proAvailable ? 95_000 : 32_000],
         ["sol", proAvailable ? 111_193 : 90_000, proAvailable ? 95_000 : 80_000],
       ] as const) {
-        const six = models.find(model => model.slug === `chatgpt-web/gpt-6-${suffix}`)!;
-        const expanded = suffix === "sol";
-        const expandedWindow = proAvailable ? 240_000 : 120_000;
-        const expandedCompact = proAvailable ? 220_000 : 110_000;
-        expect(six).toMatchObject({ context_window: expanded ? expandedWindow : window,
-          max_context_window: expanded ? expandedWindow : window, auto_compact_token_limit: expanded ? expandedCompact : compact });
-        expect(six.description).toContain(expanded ? "Plus and Pro" : "standard context");
+        for (const family of ["6", "6.2"] as const) {
+          const six = models.find(model => model.slug === `chatgpt-web/gpt-${family}-${suffix}`)!;
+          const expanded = suffix === "sol";
+          const expandedWindow = proAvailable ? 240_000 : 120_000;
+          const expandedCompact = proAvailable ? 220_000 : 110_000;
+          expect(six).toMatchObject({ context_window: expanded ? expandedWindow : window,
+            max_context_window: expanded ? expandedWindow : window, auto_compact_token_limit: expanded ? expandedCompact : compact });
+          expect(six.description).toContain(expanded ? "Plus and Pro" : "standard context");
+        }
         expect(models.find(model => model.slug === `chatgpt-web/gpt-5.6-${suffix}`)).toMatchObject({
           context_window: window * 3, auto_compact_token_limit: compact * 3,
         });
@@ -166,10 +168,12 @@ describe("native /models augmentation", () => {
       "gpt-5.6-sol",
       "chatgpt-web/gpt-6.2-sol",
       "chatgpt-web/gpt-6-sol",
-      "chatgpt-web/gpt-5.6-sol",
       "chatgpt-web/gpt-5.6-pro",
+      "chatgpt-web/gpt-6-pro",
     ]);
     expect(models.find(model => model.slug === "chatgpt-web/light")?.priority).toBe(3);
+    expect(models.find(model => model.slug === "chatgpt-web/gpt-6.2-sol-instant")?.priority).toBe(3);
+    expect(models.find(model => model.slug === "chatgpt-web/gpt-5.6-sol")?.priority).toBe(3);
   });
 
   test("Compatibility V1 preserves an explicit native delegation disable while pinning supported rows", () => {

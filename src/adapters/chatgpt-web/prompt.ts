@@ -5,10 +5,9 @@ import { openCodePromptContract } from "../../opencode/prompt-contract";
 import { selectedSkillFile, skillFileTokens, type ChatGptSkillFile } from "./skill-attachments";
 import {
   CHATGPT_WEB_GPT6_INSTANT_BIGGER_CONTEXT_ERROR,
-  CHATGPT_WEB_PLATFORM_RESERVE_TOKENS,
   chatGptWebImageTokenReserve,
   isChatGptWebZeroRiskBackendModel,
-  resolveChatGptWebContextLimits,
+  resolveChatGptWebMultipartContextWindow,
   resolveChatGptWebMessageTokenBudget,
   resolveChatGptWebStagingTokenBudget,
   resolveChatGptWebTransportLimits,
@@ -21,7 +20,7 @@ import { estimateCompiledChatGptWebInputTokens } from "./input-tokens";
 import { estimateTokens } from "../../lib/token-estimate";
 import type { CodexAssistantContentPart, CodexContentPart, CodexMessage, CodexParsedRequest } from "../../types";
 import { isOnePixelPngDataUrl, isReadableCompactionSummaryText } from "../../responses/compaction";
-import { CHATGPT_WEB_LUNA_MODEL_ID, CHATGPT_WEB_MODEL_ID, resolveChatGptWebModelMode, type ChatGptWebCapabilities } from "./model";
+import { CHATGPT_WEB_LUNA_MODEL_ID, CHATGPT_WEB_MODEL_ID, chatGptWebStagingEfforts, resolveChatGptWebModelMode, type ChatGptWebCapabilities } from "./model";
 import {
   CHATGPT_LUNA_CHECKPOINT_MARKER,
   CHATGPT_LUNA_CHECKPOINT_MAX_TOKENS,
@@ -58,6 +57,10 @@ export interface CompileChatGptWebPromptOptions {
   captureLunaCheckpoint?: boolean;
   experimentalSkillAttachments?: boolean;
   experimentalMultipartParts?: ChatGptWebMultipartPartCount;
+  /** Browser-selected transaction identity, including its exact encoded token cost. */
+  multipartTransactionId?: string;
+  /** Reject a smaller compaction transport before it discards any history. */
+  requireCompleteHistory?: boolean;
   /** Capture only when preparing a real browser submission, not during budget-planning probes. */
   includeContextTokenBreakdown?: boolean;
   /**
@@ -91,10 +94,11 @@ export interface ChatGptWebMultipartStage {
   sha256: string;
 }
 
+export const CHATGPT_ESTIMATE_TRANSACTION_ID = `ctx_${"0".repeat(32)}`;
 const MULTIPART_TRANSACTION_ID = /^ctx_[a-f0-9]{32}$/;
 
-function assertMultipartTransactionId(transactionId: string): void {
-  if (!MULTIPART_TRANSACTION_ID.test(transactionId)) {
+export function assertMultipartTransactionId(transactionId: unknown): asserts transactionId is string {
+  if (typeof transactionId !== "string" || !MULTIPART_TRANSACTION_ID.test(transactionId)) {
     throw new Error("ChatGPT multipart transaction identity is invalid");
   }
 }
@@ -214,17 +218,12 @@ export const CHATGPT_MAX_INPUT_IMAGES = 10;
 export const CHATGPT_COMPACTION_PROMPT_JSON_BYTE_BUDGET = 110_000;
 
 /**
- * ChatGPT's composer has refused staged messages far below the published transport
- * limits: a 124,697-character stage was toasted while the same account accepted larger
- * stages earlier the same day, and a 148k-character stage was never acknowledged at all.
- * Every staged message that has actually been accepted stayed inside this envelope, so
- * preflight rejects anything larger before a browser turn can burn its stage budget in a
- * retry loop, and compaction plans its parts and trims its history to fit it. Ordinary
- * Bigger Context turns keep the published limits for part-count selection; this bound is
- * what survives contact with ChatGPT. The transaction budget below is compaction-only:
- * ordinary turns cannot drop history, so they fail toward compaction instead.
+ * Staged messages follow ChatGPT's measured composer limits, which vary by plan and effort.
+ * Compaction adds two local budgets of its own: every framed stage must stay under the token
+ * envelope below, and the whole transaction must fit the transaction budget, so preflight
+ * rejects a doomed plan before a browser turn can burn its stage budget in a retry loop.
+ * Ordinary turns cannot drop history, so they fail toward compaction instead.
  */
-export const CHATGPT_STAGED_MESSAGE_CHAR_BUDGET = 80_000;
 export const CHATGPT_STAGED_MESSAGE_TOKEN_BUDGET = 28_000;
 export const CHATGPT_COMPACTION_TRANSACTION_TOKEN_BUDGET = 140_000;
 
@@ -778,20 +777,20 @@ export function compileChatGptWebPrompt(
         ].join("\n"),
       };
       const imageTokens = images.reduce((sum, image) => sum + chatGptWebImageTokenReserve(image.detail), 0);
-      const transactionId = `ctx_${"0".repeat(32)}`;
+      const transactionId = options?.multipartTransactionId ?? CHATGPT_ESTIMATE_TRANSACTION_ID;
       // First try Instant-sized stages and give the final selected mode its own larger share.
       // Equal parts near Instant's maximum can be accepted once and rejected on the next Send.
       // If complete records cannot fit that allocation, plan with the wider available stage mode
       // before submitting anything; no context is truncated and no failed upload is replayed.
-      const stagingEfforts = backendModel === CHATGPT_WEB_LUNA_MODEL_ID ? ["low"] as const
-        : capabilities.proAvailable ? ["max"] as const : ["low", "medium"] as const;
+      const available = chatGptWebStagingEfforts(backendModel, capabilities, parsed._chatgptModelFamily);
+      const stagingEfforts = capabilities.proAvailable && !parsed._compactionRequest ? available.slice(-1) : available;
       const emptyParts = multipart.parts;
       for (const stagingEffort of stagingEfforts) {
         multipart.parts = emptyParts;
         const budgets = multipart.parts.map((payload, index) => {
           const final = index === multipart.parts.length - 1;
           const effort = final ? mode.effort : stagingEffort;
-          const limits = resolveChatGptWebTransportLimits(backendModel, effort, capabilities);
+          const limits = resolveChatGptWebTransportLimits(backendModel, effort, capabilities, parsed._chatgptModelFamily);
           const tokenLimit = final
             ? resolveChatGptWebMessageTokenBudget(backendModel, effort, capabilities,
               imageTokens + skillFileTokens(skillFiles, parsed.modelId))
@@ -802,7 +801,7 @@ export function compileChatGptWebPrompt(
           // ChatGPT's composer line does not care whose turn it is: every staged message
           // shares the accepted char bound, while the token bound stays compaction-only so
           // ordinary turns keep their published token budgets.
-          const charLimit = Math.min(limits.browserComposerCharLimit ?? Infinity, CHATGPT_STAGED_MESSAGE_CHAR_BUDGET);
+          const charLimit = limits.browserComposerCharLimit ?? Infinity;
           const framedTokenLimit = isOpenCodeCompactionRequest(parsed)
             ? Math.min(tokenLimit, CHATGPT_STAGED_MESSAGE_TOKEN_BUDGET)
             : tokenLimit;
@@ -817,7 +816,7 @@ export function compileChatGptWebPrompt(
           return { tokens, chars, tokenLimit: framedTokenLimit, charLimit };
         });
         multipart.parts = partitionMultipartContext(records, multipartParts!, budgets, multipartFlavor);
-        if (stagingEfforts.length > 1 && stagingEffort === "low" && multipart.parts.some((payload, index) => {
+        if (stagingEffort !== stagingEfforts.at(-1) && multipart.parts.some((payload, index) => {
           const final = index === multipart.parts.length - 1;
           const text = final ? formatChatGptWebMultipartCommit(multipart, transactionId)
             : formatChatGptWebMultipartStage(payload, transactionId, index + 1, multipartParts!, multipartFlavor).text;
@@ -867,11 +866,9 @@ export function compileChatGptWebPrompt(
   // Individual records remain atomic; browser preflight still rejects any part that cannot fit.
   const multipartTokenBudget = compiled.multipart ? Math.min(
     CHATGPT_COMPACTION_TRANSACTION_TOKEN_BUDGET,
-    resolveChatGptWebContextLimits(
-      backendModel, mode.effort, { ...capabilities, experimentalBiggerContext: true }, parsed._chatgptModelFamily,
-    ).contextWindow,
-    (resolveChatGptWebMessageTokenBudget(backendModel, mode.effort, capabilities)
-      + CHATGPT_WEB_PLATFORM_RESERVE_TOKENS + 1) * compiled.multipart.parts.length,
+    resolveChatGptWebMultipartContextWindow(
+      backendModel, mode.effort, capabilities, compiled.multipart.parts.length, parsed._chatgptModelFamily,
+    ),
   ) : undefined;
   // Atomic records can force one framed message past the compaction stage budgets even when the
   // transaction total fits, so the trim loop keeps dropping history until both bounds hold.
@@ -884,14 +881,21 @@ export function compileChatGptWebPrompt(
       const framed = final
         ? formatChatGptWebMultipartCommit(multipart, stagingTransactionId)
         : formatChatGptWebMultipartStage(payload, stagingTransactionId, index + 1, multipart.parts.length, multipart.flavor).text;
-      return framed.length > CHATGPT_STAGED_MESSAGE_CHAR_BUDGET
-        || estimateTokens(framed, parsed.modelId) > CHATGPT_STAGED_MESSAGE_TOKEN_BUDGET;
+      return estimateTokens(framed, parsed.modelId) > CHATGPT_STAGED_MESSAGE_TOKEN_BUDGET;
     });
   };
   const exceedsCompactionBudget = (): boolean => compiled.multipart
-    ? estimateCompiledChatGptWebInputTokens(compiled, parsed.modelId) >= multipartTokenBudget!
+    ? estimateCompiledChatGptWebInputTokens(compiled, parsed.modelId, options?.multipartTransactionId) >= multipartTokenBudget!
       || exceedsStageBudget()
     : chatGptPromptJsonBytes(compiled.text) > CHATGPT_COMPACTION_PROMPT_JSON_BYTE_BUDGET;
+
+  if (options?.requireCompleteHistory) {
+    if (exceedsCompactionBudget()) throw new ChatGptWebAdapterError(
+      "The complete compaction history exceeds this transport's budget.",
+      { status: 400, errorType: "invalid_request_error", code: "context_length_exceeded", retryable: false },
+    );
+    return compiled;
+  }
 
   // A cumulative checkpoint may be the only remaining account of earlier work. Preserve the
   // newest one and the final compaction instruction; trim other history in its original order.
@@ -908,7 +912,7 @@ export function compileChatGptWebPrompt(
   }
   if (exceedsCompactionBudget()) {
     if (compiled.multipart) {
-      const inputTokens = estimateCompiledChatGptWebInputTokens(compiled, parsed.modelId);
+      const inputTokens = estimateCompiledChatGptWebInputTokens(compiled, parsed.modelId, options?.multipartTransactionId);
       throw new ChatGptWebAdapterError(
         `ChatGPT Web compaction still requires ${inputTokens.toLocaleString("en-US")} input tokens after other history was trimmed; the required system context, ${checkpointIndex >= 0 ? "cumulative checkpoint, and " : ""}final compaction instruction cannot fit below the ${multipartTokenBudget!.toLocaleString("en-US")}-token ${compiled.multipart.parts.length === 2 ? "two-part" : "six-part"} ceiling. Reduce the required context before retrying.`,
         { status: 400, errorType: "invalid_request_error", code: "context_length_exceeded", retryable: false },

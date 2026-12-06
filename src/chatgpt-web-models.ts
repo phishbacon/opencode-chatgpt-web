@@ -96,8 +96,11 @@ export const CHATGPT_WEB_LUNA_BIGGER_AUTO_COMPACT_TOKEN_LIMIT =
   (CHATGPT_LUNA_BROWSER_INPUT_TOKEN_BUDGET - CHATGPT_WEB_PLATFORM_RESERVE_TOKENS)
   * CHATGPT_WEB_BIGGER_CONTEXT_MULTIPLIER;
 // Rechecked 2026-10-08 on Pro: GPT-6 Medium/High/Extra High retained all 12
-// markers at 253k input tokens but lost the oldest markers at 283k. Keep room
-// below the passing boundary and compact before reaching this context ceiling.
+// markers at 253k input tokens but lost the oldest markers at 283k.
+// Rechecked 2026-11-23 on Pro: GPT-6.2 Sol Medium matched the same boundary
+// (12/12 random codes at 253k; 8/12 with part 1 lost at 283k; 6.2 Instant
+// recalled 4/4 at 103k single-message but dropped part 1 at 160k two-part).
+// Keep room below the passing boundary and compact before reaching this ceiling.
 export const CHATGPT_WEB_GPT6_SOL_BIGGER_CONTEXT_WINDOW = 240_000;
 export const CHATGPT_WEB_GPT6_SOL_BIGGER_AUTO_COMPACT_TOKEN_LIMIT = 220_000;
 // Rechecked 2026-10-10 on Plus: Medium and High recovered all 12 distributed
@@ -229,6 +232,7 @@ export function resolveChatGptWebTransportLimits(
   backendModel: ChatGptWebBackendModel,
   effort: ChatGptWebAdapterEffort,
   capabilities: ChatGptWebAccountCapabilities,
+  modelFamily?: ChatGptWebModelFamily,
 ): ChatGptWebTransportLimits {
   if (isChatGptWebZeroRiskBackendModel(backendModel)) return {};
   if (backendModel === CHATGPT_WEB_LUNA_BACKEND_MODEL) {
@@ -246,7 +250,11 @@ export function resolveChatGptWebTransportLimits(
   if (effort === "low") {
     return {
       browserMessageTokenLimit: CHATGPT_WEB_PRO_STANDARD_MESSAGE_TOKEN_LIMIT,
-      browserComposerCharLimit: CHATGPT_WEB_PRO_INSTANT_COMPOSER_CHAR_LIMIT,
+      // Rechecked 2026-11-23 on Pro: 6.2 Instant accepted 500,000 chars and rejected 545,000
+      // with message_length_exceeds_limit.
+      browserComposerCharLimit: modelFamily === "6.2"
+        ? CHATGPT_WEB_PRO_REASONING_COMPOSER_CHAR_LIMIT
+        : CHATGPT_WEB_PRO_INSTANT_COMPOSER_CHAR_LIMIT,
     };
   }
   if (effort === "max") {
@@ -283,6 +291,16 @@ export function resolveChatGptWebMessageTokenBudget(
     contextWindow - CHATGPT_WEB_PLATFORM_RESERVE_TOKENS - imageTokens - 1,
     browserMessageTokenLimit ?? Infinity,
   ));
+}
+
+/** Exclusive total ceiling, including the platform reserve. More stages cannot enlarge the model window. */
+export function resolveChatGptWebMultipartContextWindow(
+  model: ChatGptWebAutomaticBackendModel, effort: ChatGptWebAdapterEffort,
+  capabilities: ChatGptWebAccountCapabilities, parts: number, family?: ChatGptWebModelFamily,
+): number {
+  const { contextWindow } = resolveChatGptWebContextLimits(model, effort, { ...capabilities, experimentalBiggerContext: true }, family);
+  const oneMessageWindow = resolveChatGptWebMessageTokenBudget(model, effort, capabilities) + CHATGPT_WEB_PLATFORM_RESERVE_TOKENS + 1;
+  return Math.min(contextWindow, oneMessageWindow * parts);
 }
 
 /** Keep repeated Plus Instant uploads within the ordinary pre-compaction input target. */

@@ -1,10 +1,10 @@
 import { expect, test } from "bun:test";
 import {
   compileChatGptWebPrompt,
-  CHATGPT_STAGED_MESSAGE_CHAR_BUDGET,
   CHATGPT_COMPACTION_TRANSACTION_TOKEN_BUDGET,
   type CompiledChatGptWebPrompt,
 } from "../src/adapters/chatgpt-web/prompt";
+import { CHATGPT_WEB_MEDIUM_HIGH_COMPOSER_CHAR_LIMIT } from "../src/chatgpt-web-models";
 import {
   compiledChatGptWebMessages,
   estimateChatGptWebImageTokens,
@@ -13,7 +13,7 @@ import {
 import {
   assertChatGptWebMultipartInputWithinLimits,
   resolveChatGptWebMultipartStagingMode,
-} from "../src/adapters/chatgpt-web/browser-worker";
+} from "../src/adapters/chatgpt-web/transport-budget";
 import { CHATGPT_WEB_LUNA_MODEL_ID, CHATGPT_WEB_MODEL_ID, resolveChatGptWebModelMode, type ChatGptWebCapabilities } from "../src/adapters/chatgpt-web/model";
 import { skillFileTokens } from "../src/adapters/chatgpt-web/skill-attachments";
 import { estimateTokens } from "../src/lib/token-estimate";
@@ -158,7 +158,8 @@ test("multipart compaction trims to the transaction budget with every stage insi
   expect(tokens).toBeGreaterThan(80_000);
   expect(tokens).toBeLessThan(CHATGPT_COMPACTION_TRANSACTION_TOKEN_BUDGET);
   const framed = compiledChatGptWebMessages(compiled);
-  expect(Math.max(...framed.map(message => message.length))).toBeLessThanOrEqual(CHATGPT_STAGED_MESSAGE_CHAR_BUDGET);
+  // Stages are bounded by ChatGPT's measured composer limit, not a stricter local envelope.
+  expect(Math.max(...framed.map(message => message.length))).toBeLessThanOrEqual(CHATGPT_WEB_MEDIUM_HIGH_COMPOSER_CHAR_LIMIT);
   expect(compiled.multipart!.commit).toContain("earlier history items were omitted");
   expect(() => assertMultipartFits(compiled, parsed)).not.toThrow();
 });
@@ -175,7 +176,7 @@ test("ordinary multipart turns retain all history and fail preflight above the c
   expect(compiled.multipart!.parts.flatMap(part => JSON.parse(part).records)
     .filter(record => record.kind === "message").map(record => record.message.content))
     .toEqual(parsed.context.messages.map(message => message.content));
-  expect(() => assertMultipartFits(compiled, parsed)).toThrow("above the 80,000-character staged-message limit");
+  expect(() => assertMultipartFits(compiled, parsed)).toThrow("six-part ceiling");
   expect(parsed).toEqual(before);
 });
 
@@ -223,7 +224,7 @@ test("multipart compaction drops an atomic record larger than a stage budget ins
   expect(estimateCompiledChatGptWebInputTokens(compiled, parsed.modelId))
     .toBeLessThan(CHATGPT_COMPACTION_TRANSACTION_TOKEN_BUDGET);
   const framed = compiledChatGptWebMessages(compiled);
-  expect(Math.max(...framed.map(message => message.length))).toBeLessThanOrEqual(CHATGPT_STAGED_MESSAGE_CHAR_BUDGET);
+  expect(Math.max(...framed.map(message => message.length))).toBeLessThanOrEqual(CHATGPT_WEB_MEDIUM_HIGH_COMPOSER_CHAR_LIMIT);
   expect(compiled.multipart!.parts.flatMap(part => JSON.parse(part).records)
     .filter(record => record.kind === "message").map(record => record.message.content))
     .toEqual(["checkpoint now"]);
@@ -236,7 +237,7 @@ test("multipart compaction counts and rebuilds image and skill attachments after
   parsed.context.messages = [
     { role: "user", content: [{ type: "image", imageUrl: "data:image/png;base64,old-image", detail: "original" }], timestamp: 1 },
     { role: "user", origin: "codex_skill", content: `<skill><name>old-skill</name>${"word ".repeat(8_000)}</skill>`, timestamp: 2 },
-    ...Array.from({ length: 14 }, (_, index) => ({
+    ...Array.from({ length: 20 }, (_, index) => ({
       role: "user" as const, content: `history-${index} ${"word ".repeat(7_000)}`, timestamp: index + 3,
     })),
     { role: "user", content: [{ type: "image", imageUrl: "data:image/png;base64,new-image", detail: "original" }], timestamp: 17 },

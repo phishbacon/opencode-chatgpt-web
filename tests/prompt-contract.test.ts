@@ -2,7 +2,6 @@ import { PRODUCT_NAME } from "./../src/branding";
 import { expect, test } from "bun:test";
 import {
   CHATGPT_COMPACTION_PROMPT_JSON_BYTE_BUDGET,
-  CHATGPT_STAGED_MESSAGE_CHAR_BUDGET,
   CHATGPT_BIGGER_CONTEXT_PARTS,
   chatGptPromptJsonBytes,
   chatGptReadOnlyContextWarning,
@@ -12,8 +11,8 @@ import {
   withoutRetiredTurnHandles,
 } from "../src/adapters/chatgpt-web/prompt";
 import { CHATGPT_WEB_LUNA_MODEL_ID, CHATGPT_WEB_MODEL_ID } from "../src/adapters/chatgpt-web/model";
+import { CHATGPT_WEB_MEDIUM_HIGH_COMPOSER_CHAR_LIMIT } from "../src/chatgpt-web-models";
 import { SUMMARY_PREFIX } from "../src/responses/compaction";
-import { biggerContextPartCount } from "../src/adapters/chatgpt-web/usage";
 import type { CodexParsedRequest } from "../src/types";
 
 function request(reasoning: "low" | "medium" | "high" | "xhigh" | "max"): CodexParsedRequest {
@@ -255,13 +254,7 @@ test("Bigger Context sends six semantic record envelopes and starts work from th
   expect(commit.match(new RegExp(token, "g"))).toHaveLength(1);
 });
 
-test("Bigger Context uses the minimum transport and reserves six parts for compaction", () => {
-  expect(biggerContextPartCount(94_999, 95_000, false)).toBeUndefined();
-  expect(biggerContextPartCount(95_000, 95_000, false)).toBe(2);
-  expect(biggerContextPartCount(189_999, 95_000, false)).toBe(2);
-  expect(biggerContextPartCount(190_000, 95_000, false)).toBe(6);
-  expect(biggerContextPartCount(1, 95_000, true)).toBe(6);
-
+test("two-part transport stages one message before the final commit", () => {
   const compiled = compileChatGptWebPrompt(
     request("high"),
     { localToolsEnabled: false, solAvailable: true, extraHighAvailable: true, proAvailable: true },
@@ -432,10 +425,10 @@ test("Bigger Context compaction preserves history above the retired inline byte 
       : formatChatGptWebMultipartStage(payload, transactionId, index + 1).text
   ));
   // The payload collectively outgrows the retired inline byte budget — that is why it rides
-  // multipart — while every framed message stays inside the compaction stage budget.
+  // multipart — while every framed message stays inside ChatGPT's measured composer limit.
   expect(framed.reduce((total, text) => total + chatGptPromptJsonBytes(text), 0))
     .toBeGreaterThan(CHATGPT_COMPACTION_PROMPT_JSON_BYTE_BUDGET);
-  expect(Math.max(...framed.map(text => text.length))).toBeLessThanOrEqual(CHATGPT_STAGED_MESSAGE_CHAR_BUDGET);
+  expect(Math.max(...framed.map(text => text.length))).toBeLessThanOrEqual(CHATGPT_WEB_MEDIUM_HIGH_COMPOSER_CHAR_LIMIT);
   const staged = multipart.multipart!.parts.join("\n");
   for (let index = 1; index <= 6; index += 1) {
     expect(staged).toContain(`multipart-history-${index}-`);
