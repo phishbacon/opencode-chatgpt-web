@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" width="960" alt="Web モデルに切り替えても、Codex はそのまま。ChatGPT のプラン。いつものワークフロー。モデルの力を最大限に。">
+  <img src="assets/readme/hero.svg" width="960" alt="Web モデルに切り替えても、OpenCode はそのまま。ChatGPT のプラン。いつものワークフロー。モデルの力を最大限に。">
 </p>
 
 <p align="center">
@@ -17,26 +17,26 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" width="960" alt="ネイティブ Codex ハーネスを使用する ChatGPT Web ターン">
+  <img src="assets/demo.gif" width="960" alt="ネイティブ OpenCode ハーネスを使用する ChatGPT Web ターン">
 </p>
 
 <p align="center">
   <a href="#get-started">使い始める</a> · <a href="https://github.com/phishbacon/opencode-chatgpt-web/releases">更新内容</a> · <a href="#architecture">アーキテクチャ</a> · <a href="TROUBLESHOOTING.md">トラブルシューティング</a>
 </p>
 
-アカウントで利用可能な Pro を含む ChatGPT Web モデルを、Codex のネイティブモデル選択画面から使えます。メッセージはログイン済みの ChatGPT Web セッションを通じて送信され、そのアカウントに適用される利用制限に従います。UI、タスク、画像、ストリーミングはそのままです。
+アカウントで利用可能な Pro を含む ChatGPT Web モデルを、OpenCode のネイティブモデル選択画面から使えます。メッセージはログイン済みの ChatGPT Web セッションを通じて送信され、そのアカウントに適用される利用制限に従います。UI、タスク、画像、ストリーミングはそのままです。
 
-Full ハーネスモードでは、MCP を通じて ChatGPT を現在のタスクのファイル、ターミナル、ツール、承認に接続します。会話は Codex タスクに紐付いたままなので、コンテキストが増えても作業を続けられます。
+Full ハーネスモードでは、MCP を通じて ChatGPT を現在のタスクのファイル、ターミナル、ツール、承認に接続します。会話は OpenCode タスクに紐付いたままなので、コンテキストが増えても作業を続けられます。
 
 <div id="get-started"><a id="quick-start"></a></div>
 
 ## 使い始める
 
-**利用可能なモデル：** Free/Go → **Luna / Think**。推論コントロールがあるアカウント → **Instant～High** に加え、利用可能な場合に **Extra High** と **Pro**。ランチャーがアカウントの利用可能なモデルを検出します。
+**利用可能なモデル：** Free/Go → **Luna / Think**。有料アカウント → **GPT-6.2 Sol** と **GPT-6 Sol**、**Instant～High** に加え、利用可能な場合に **Extra High** と **GPT-6 Pro**。各バージョンは個別の項目で、既存のチャットは選択したバージョンを維持します。**GPT-5.6 Sol は 2026-12-23 に ChatGPT により提供終了しました**：既存のチャットを維持するため項目は解決可能ですが、ピッカーには表示されません。利用可否はアカウントとワークスペースによります。
 
 1. **ランチャーをインストール**：上のボタンから、お使いの OS 向けのアプリをダウンロードします。
 2. **ChatGPT にサインイン**：内蔵ブラウザーでログインし、ブラウザーのスモークテストを実行します。
-3. **モデルをインストール**：Codex を一度再起動します。自動モードでは、名前の末尾が **(Web)** のモデルを選択します。Pro はバージョン別の項目、Sol の推論レベルは Effort で選択します。Zero Risk は専用の項目を引き続き使用します。
+3. **モデルをインストール**：OpenCode を一度再起動します。自動モードでは、名前の末尾が **(Web)** のモデルを選択します。Pro はバージョン別の項目、Sol の推論レベルは Effort で選択します。Zero Risk は専用の項目を引き続き使用します。
 4. **ツールを使って開発する場合**：ランチャーの **MCP** を開き、下記の Full ハーネス設定を完了します。
 
 ブラウザーとランタイムはアプリに含まれています。Chrome、Node、Bun の別途インストールは不要です。
@@ -67,40 +67,48 @@ irm https://github.com/phishbacon/opencode-chatgpt-web/releases/latest/download/
 
 自動モードでは、推論セレクターがないアカウントに Luna/Think を表示します。それ以外は Instant～High に加え、Extra High と Pro をそれぞれ利用可能な場合に表示します。
 
-| モード | メッセージの送信 | ローカル Codex ツール |
+| モード | メッセージの送信 | ローカル OpenCode ツール |
 | --- | --- | --- |
 | **Browser-only** | 自動 | なし |
 | **Full harness (With Automation)** | 自動 | MCP 経由で利用可能 |
 | **Zero Risk** | 手動で貼り付けて送信 | 専用 MCP コネクタ経由で利用可能 |
 
-Zero Risk は ChatGPT ページを読み取ったり操作したりしません。モデルと `Codex Zero Risk` コネクタを自分で選び、用意されたプロンプトを貼り付けて送信し、ランチャーで **Sent** を確認してください。名前の末尾が **(Web)** の自動モデルでは、対応する Effort を Codex で選択できます。コンテキスト上限を維持するため、Instant と各 Pro バージョンは別の項目になります。既存のタスクに保存された旧モデル項目は、従来の固定モードを維持します。
+Zero Risk は ChatGPT ページを読み取ったり操作したりしません。モデルと `OpenCode Zero Risk` コネクタを自分で選び、用意されたプロンプトを貼り付けて送信し、ランチャーで **Sent** を確認してください。名前の末尾が **(Web)** の自動モデルでは、対応する Effort を OpenCode で選択できます。コンテキスト上限を維持するため、Instant と各 Pro バージョンは別の項目になります。既存のタスクに保存された旧モデル項目は、従来の固定モードを維持します。
 
 <a id="full-harness"></a>
 
 ### Full ハーネス
 
 Full モードは、公式の [OpenAI tunnel-client](https://github.com/openai/tunnel-client) を通じて、
-ChatGPT のツール呼び出しを現在の Codex タスクへ接続します。トンネルは外向きであり、公開 IP の露出、
+ChatGPT のツール呼び出しを現在の OpenCode タスクへ接続します。トンネルは外向きであり、公開 IP の露出、
 受信ポートの開放、ルーターのポート転送は不要です。
 
 > **Limits**
 >
-> **GPT-5.6 Sol Pro** と **GPT-6 Astra** の現在の ChatGPT メッセージ上限については、
-> [Limits](https://github.com/miuuyy/codex-chatgpt-web/discussions/309) を参照してください。
-> Token コンテキスト上限は、アカウント種別と選択した effort によって異なります。Plus の
-> Medium/High は実測 90,000-token ウィンドウを使用し、実験的な **3× context** を有効にすると
-> 最大 270,000 tokens まで拡張されます。いずれの場合もネイティブ Codex compaction に対応します。
+> 現在の ChatGPT メッセージ上限については
+> [Limits](https://github.com/phishbacon/opencode-chatgpt-web/discussions) を参照してください。
+> コンテキスト上限はアカウント種別と選択した effort によって異なります。Plus の Medium/High は
+> 実測 90,000-token ウィンドウを使用します。
+>
+> GPT-6 Sol は Medium、High、利用可能な Extra High で Bigger Context に対応します：**Plus で
+> 120,000 tokens**、compaction は **110,000**、**Pro で 240,000 tokens**、compaction は
+> **220,000**。GPT-6 Instant は標準コンテキストを使用し、GPT-6 Pro は独自の Bigger Context
+> 上限を維持します。
+>
+> Bridge は `/healthz` 上であなたのアカウントで実測したウィンドウと compaction 前の予算を公開し、
+> identity プラグインが `opencode.json` の `limit.context` を同期します。したがって上記の数字は
+> 参考値であり、正確な値ではありません。
 
 1. ランチャーの必須セットアップを完了します。
 2. ランチャーで **MCP** を開きます。ChatGPT コネクタを使用するものと同じ OpenAI アカウントで
    Tunnel と通常の API キーを作成します。キーの作成は無料で、モデル API クレジットを消費しません。
 3. Tunnel ID と API キーを貼り付け、**ハーネスを接続**を押します。
 4. ChatGPT の設定で **Developer Mode** を有効にします。**Tunnel** を使う**新しい**コネクタを作成し、
-   対象の Tunnel を選択して、**Authentication** を **None**、名前を正確に **Codex Native2** に設定します。
-5. **Codex Native2** の **Permissions** で **Allow all actions** を選択します。
+   対象の Tunnel を選択して、**Authentication** を **None**、名前を正確に **opencode-chatgpt-web** に設定します。
+5. **opencode-chatgpt-web** の **Permissions** で **Allow all actions** を選択します。
    **Allow low-risk actions** では、コマンドとパッチがこのランタイムへ到達する前にブロックされます。
-   外側の Codex ハーネスでは、引き続きサンドボックスと承認が適用されます。
-6. **ランタイムを検証**を実行し、**Codex Native2** が接続済みで利用可能であることを確認します。
+   外側の OpenCode ハーネスでは、引き続きサンドボックスと承認が適用されます。
+6. **ランタイムを検証**を実行し、**opencode-chatgpt-web** が接続済みで利用可能であることを確認します。
 
 書き込み／変更操作には、ChatGPT ワークスペースと管理者ポリシー側での許可も必要です。
 [Developer Mode と MCP アプリ](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt)を参照してください。
@@ -116,12 +124,12 @@ ChatGPT のツール呼び出しを現在の Codex タスクへ接続します�
 
 安全なローカル診断には **アクティビティ**、エンドツーエンドのヘルスチェックには
 **設定 → 診断を実行**を使用します。設定から、保持中のブラウザーターンのキャンセルや、
-アンインストール前の Codex 統合削除も行えます。すべてのブラウザーチェックポイントでスクリーンショットが必要な場合にのみ、
+アンインストール前の OpenCode 統合削除も行えます。すべてのブラウザーチェックポイントでスクリーンショットが必要な場合にのみ、
 `CODEX_CHATGPT_WEB_BROWSER_DIAGNOSTICS=1` を設定してください。
 
 新規インストールでは、クロスバックエンドのサブエージェントに **Compatibility V1** を使用します。
-**Native** は Codex 独自の機能設定を維持し、プレーンテキストの Web-to-Web V2 delegation を有効にします。
-プロトコル変更後は Codex を再起動し、新しいタスクを開始してください。
+**Native** は OpenCode 独自の機能設定を維持し、プレーンテキストの Web-to-Web V2 delegation を有効にします。
+プロトコル変更後は OpenCode を再起動し、新しいタスクを開始してください。
 
 ```bash
 codex-chatgpt-web subagents status
@@ -182,7 +190,7 @@ bun run smoke:subagents
 bun run app:package
 ```
 
-`dev:launcher` は `~/.codex-chatgpt-web-dev` 内の独立したプロファイルとアカウントを使います。`dev:chat` は実際のブラウザーとコンパクション処理を使い、ツールの結果は明示的にシミュレーションします。通常の Codex のルートは変更しません。設定とコマンドは [DEV chat ハーネス](docs/dev-chat.md)を参照してください。
+`dev:launcher` は `~/.codex-chatgpt-web-dev` 内の独立したプロファイルとアカウントを使います。`dev:chat` は実際のブラウザーとコンパクション処理を使い、ツールの結果は明示的にシミュレーションします。通常の OpenCode のルートは変更しません。設定とコマンドは [DEV chat ハーネス](docs/dev-chat.md)を参照してください。
 
 </details>
 
@@ -199,5 +207,3 @@ bun run app:package
 ---
 
 [トラブルシューティング](TROUBLESHOOTING.md) · [セキュリティ](SECURITY.md) · [コントリビューション](CONTRIBUTING.md) · [MIT ライセンス](LICENSE) · [CI](https://github.com/phishbacon/opencode-chatgpt-web/actions/workflows/ci.yml)
-
-もう一つの自作アプリ：<img src="assets/readme/persona-voice.svg" width="20" height="20" alt=""> [ChatGPT Persona Voice](https://github.com/miuuyy/ChatGPT-Persona-Voice) — ChatGPT と Codex に、ローカルでほぼリアルタイムのカスタム音声を。

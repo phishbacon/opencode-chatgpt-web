@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" width="960" alt="웹 모델로 전환해도, Codex는 그대로. 내 ChatGPT 플랜. 내 작업 흐름. 모델의 가능성을 최대한.">
+  <img src="assets/readme/hero.svg" width="960" alt="웹 모델로 전환해도, OpenCode는 그대로. 내 ChatGPT 플랜. 내 작업 흐름. 모델의 가능성을 최대한.">
 </p>
 
 <p align="center">
@@ -17,26 +17,26 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" width="960" alt="네이티브 Codex 하네스를 사용하는 ChatGPT Web 실시간 턴">
+  <img src="assets/demo.gif" width="960" alt="네이티브 OpenCode 하네스를 사용하는 ChatGPT Web 실시간 턴">
 </p>
 
 <p align="center">
   <a href="#get-started">시작하기</a> · <a href="https://github.com/phishbacon/opencode-chatgpt-web/releases">업데이트</a> · <a href="#architecture">아키텍처</a> · <a href="TROUBLESHOOTING.md">문제 해결</a>
 </p>
 
-Codex의 네이티브 모델 선택기에서 Pro를 포함해 계정에 제공되는 ChatGPT Web 모델을 사용하세요. 메시지는 로그인된 ChatGPT Web 세션을 통해 전송되며 해당 계정에 적용되는 사용 한도를 따릅니다. 기존 인터페이스, 작업, 이미지, 스트리밍은 그대로 유지됩니다.
+OpenCode의 네이티브 모델 선택기에서 Pro를 포함해 계정에 제공되는 ChatGPT Web 모델을 사용하세요. 메시지는 로그인된 ChatGPT Web 세션을 통해 전송되며 해당 계정에 적용되는 사용 한도를 따릅니다. 기존 인터페이스, 작업, 이미지, 스트리밍은 그대로 유지됩니다.
 
-Full harness 모드는 MCP를 통해 ChatGPT를 현재 작업의 파일, 터미널, 도구 및 승인 절차에 연결합니다. 대화는 Codex 작업에 계속 연결되어 있으므로 컨텍스트가 늘어나도 작업을 이어갈 수 있습니다.
+Full harness 모드는 MCP를 통해 ChatGPT를 현재 작업의 파일, 터미널, 도구 및 승인 절차에 연결합니다. 대화는 OpenCode 작업에 계속 연결되어 있으므로 컨텍스트가 늘어나도 작업을 이어갈 수 있습니다.
 
 <div id="get-started"><a id="quick-start"></a></div>
 
 ## 시작하기
 
-**사용 가능한 모델:** Free/Go → **Luna / Think**. 추론 설정이 있는 계정 → **Instant–High**, 계정에서 제공되는 경우 **Extra High** 및 **Pro**. 런처가 계정에서 사용할 수 있는 모델을 감지합니다.
+**사용 가능한 모델:** Free/Go → **Luna / Think**. 유료 계정 → **GPT-6.2 Sol** 및 **GPT-6 Sol**, **Instant–High**에 더해 제공되는 경우 **Extra High** 및 **GPT-6 Pro**. 각 버전은 별도 항목이며 기존 대화는 선택한 버전을 유지합니다. **GPT-5.6 Sol은 2026-12-23에 ChatGPT가 제공을 종료했습니다** — 기존 대화가 계속 동작하도록 항목은 여전히 해석되지만 선택기에는 더 이상 표시되지 않습니다. 사용 가능 여부는 계정과 작업 공간에 따라 다릅니다.
 
 1. **런처 설치**: 위에서 운영체제에 맞는 다운로드 버튼을 선택하세요.
 2. **ChatGPT 로그인**: 내장 브라우저에서 로그인하고 브라우저 smoke test를 실행하세요.
-3. **모델 설치**: Codex를 한 번 다시 시작한 뒤 **ChatGPT Web — …** 모델을 선택하세요.
+3. **모델 설치**: OpenCode를 한 번 다시 시작한 뒤 **ChatGPT Web — …** 모델을 선택하세요.
 4. **도구를 사용해 개발하려면**: 런처의 **MCP**를 열고 아래의 Full harness 설정을 완료하세요.
 
 브라우저와 런타임이 앱에 포함되어 있습니다. Chrome, Node, Bun을 따로 설치할 필요가 없습니다.
@@ -67,20 +67,20 @@ irm https://github.com/phishbacon/opencode-chatgpt-web/releases/latest/download/
 
 자동 모드는 추론 선택기가 없는 계정에 Luna/Think를 제공합니다. 그 외에는 Instant–High를 제공하고, Extra High와 Pro는 각각 계정에서 사용 가능한 경우에 표시됩니다.
 
-| 모드 | 메시지 전송 | 로컬 Codex 도구 |
+| 모드 | 메시지 전송 | 로컬 OpenCode 도구 |
 | --- | --- | --- |
 | **Browser-only** | 자동 | 없음 |
 | **Full harness (With Automation)** | 자동 | MCP를 통해 사용 |
 | **Zero Risk** | 직접 붙여넣고 전송 | 별도 MCP 커넥터를 통해 사용 |
 
-Zero Risk는 ChatGPT 페이지를 읽거나 조작하지 않습니다. 모델과 `Codex Zero Risk` 커넥터를 직접 선택하고, 준비된 프롬프트를 붙여넣어 전송한 다음 런처에서 **Sent**를 확인하세요. 이름이 **(Web)** 으로 끝나는 자동 모델은 Codex에서 지원하는 Effort를 선택할 수 있습니다. 각 컨텍스트 한도를 유지하기 위해 Instant와 각 Pro 버전은 별도 항목으로 제공됩니다. 기존 작업에 저장된 이전 모델 항목은 원래의 고정 모드를 유지합니다.
+Zero Risk는 ChatGPT 페이지를 읽거나 조작하지 않습니다. 모델과 `OpenCode Zero Risk` 커넥터를 직접 선택하고, 준비된 프롬프트를 붙여넣어 전송한 다음 런처에서 **Sent**를 확인하세요. 이름이 **(Web)** 으로 끝나는 자동 모델은 OpenCode에서 지원하는 Effort를 선택할 수 있습니다. 각 컨텍스트 한도를 유지하기 위해 Instant와 각 Pro 버전은 별도 항목으로 제공됩니다. 기존 작업에 저장된 이전 모델 항목은 원래의 고정 모드를 유지합니다.
 
 <a id="full-harness"></a>
 
 ### Full harness
 
 Full 모드는 공식 [OpenAI tunnel-client](https://github.com/openai/tunnel-client)를 통해 ChatGPT의
-도구 호출을 현재 Codex 작업으로 다시 연결합니다. 터널은 outbound 방식이므로 공인 IP를 노출하거나
+도구 호출을 현재 OpenCode 작업으로 다시 연결합니다. 터널은 outbound 방식이므로 공인 IP를 노출하거나
 inbound 포트를 열거나 라우터 포트 포워딩을 설정할 필요가 없습니다.
 
 런처의 MCP 페이지가 전체 설정 과정을 안내합니다. 정확한 클릭 순서는 런처 안의 영상 가이드를
@@ -89,17 +89,25 @@ inbound 포트를 열거나 라우터 포트 포워딩을 설정할 필요가 �
 > [!NOTE]
 > **Limits**
 >
-> GPT-5.6 Sol Pro 및 GPT-6 Astra의 현재 ChatGPT 메시지 허용량은
-> [Limits](https://github.com/miuuyy/codex-chatgpt-web/discussions/309)를 참고하세요.
+> 현재 ChatGPT 메시지 허용량은
+> [Limits](https://github.com/phishbacon/opencode-chatgpt-web/discussions)를 참고하세요.
 > 컨텍스트 한도는 계정 유형과 선택한 effort에 따라 달라집니다. Plus의 Medium/High는 실측
-> 90,000-token 창을 사용하며, 실험적 3× context를 활성화하면 최대 270,000 tokens까지 확장됩니다.
-> 모든 경우에 네이티브 Codex compaction이 지원됩니다.
+> 90,000-token 창을 사용합니다.
+>
+> GPT-6 Sol은 Medium, High 및 제공되는 Extra High에서 Bigger Context를 지원합니다: **Plus에서
+> 120,000 tokens**, compaction은 **110,000**, **Pro에서 240,000 tokens**, compaction은
+> **220,000**. GPT-6 Instant는 표준 컨텍스트를 사용하며 GPT-6 Pro는 자체 Bigger Context 한도를
+> 유지합니다.
+>
+> Bridge는 `/healthz`에 귀하 계정에서 실측한 창과 compaction 전 예산을 게시하고 identity
+> 플러그인이 `opencode.json`의 `limit.context`를 동기화합니다. 따라서 위 수치는 참고용일 뿐
+> 권위 있는 값이 아닙니다.
 
 1. 필수 설정을 완료하고 **MCP**를 연 다음 Tunnel과 일반 API 키를 생성하고
    **하네스 연결**을 누릅니다.
 2. ChatGPT **Developer Mode**를 활성화하고, **Tunnel** 방식의 새 커넥터를 만들고 이름을 정확히
-   **Codex Native2**로 지정합니다. **Authentication: None**과 **Allow all actions**를 사용합니다.
-3. **런타임 검증**을 실행해 **Codex Native2**가 연결되어 사용 가능한지 확인합니다.
+   **opencode-chatgpt-web**로 지정합니다. **Authentication: None**과 **Allow all actions**를 사용합니다.
+3. **런타임 검증**을 실행해 **opencode-chatgpt-web**가 연결되어 사용 가능한지 확인합니다.
 
 쓰기/수정 작업은 ChatGPT 작업 공간과 관리자 정책에서도 허용되어야 합니다.
 [Developer Mode와 MCP 앱](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt)을
@@ -115,13 +123,13 @@ inbound 포트를 열거나 라우터 포트 포워딩을 설정할 필요가 �
 <a id="operations"></a>
 
 **활동**에서 안전한 로컬 진단을 확인하고 **설정 → 진단 실행**에서 end-to-end 상태 확인을
-수행할 수 있습니다. 설정에서는 유지 중인 브라우저 턴을 취소하거나 제거 전에 Codex 통합을
+수행할 수 있습니다. 설정에서는 유지 중인 브라우저 턴을 취소하거나 제거 전에 OpenCode 통합을
 삭제할 수도 있습니다. 모든 브라우저 checkpoint에서 스크린샷이 필요한 경우에만
 `CODEX_CHATGPT_WEB_BROWSER_DIAGNOSTICS=1`을 설정하세요.
 
-새 설치에서는 cross-backend subagent에 **Compatibility V1**을 사용합니다. **Native**는 Codex
+새 설치에서는 cross-backend subagent에 **Compatibility V1**을 사용합니다. **Native**는 OpenCode
 자체 기능 설정을 유지하면서 plaintext Web-to-Web V2 delegation을 활성화합니다. 프로토콜을
-변경한 뒤에는 Codex를 다시 시작하고 새 작업을 시작하세요.
+변경한 뒤에는 OpenCode를 다시 시작하고 새 작업을 시작하세요.
 
 ```bash
 codex-chatgpt-web subagents status
@@ -185,7 +193,7 @@ bun run smoke:subagents
 bun run app:package
 ```
 
-`dev:launcher`는 `~/.codex-chatgpt-web-dev`의 별도 프로필과 계정을 사용합니다. `dev:chat`은 실제 브라우저와 compaction 경로를 사용하며, 도구 결과는 명시적인 시뮬레이션입니다. 일반 Codex 경로는 변경하지 않습니다. 설정과 명령은 [DEV chat harness](docs/dev-chat.md)를 참고하세요.
+`dev:launcher`는 `~/.codex-chatgpt-web-dev`의 별도 프로필과 계정을 사용합니다. `dev:chat`은 실제 브라우저와 compaction 경로를 사용하며, 도구 결과는 명시적인 시뮬레이션입니다. 일반 OpenCode 경로는 변경하지 않습니다. 설정과 명령은 [DEV chat harness](docs/dev-chat.md)를 참고하세요.
 
 </details>
 
@@ -202,5 +210,3 @@ bun run app:package
 ---
 
 [문제 해결](TROUBLESHOOTING.md) · [보안](SECURITY.md) · [기여](CONTRIBUTING.md) · [MIT 라이선스](LICENSE) · [CI](https://github.com/phishbacon/opencode-chatgpt-web/actions/workflows/ci.yml)
-
-제가 만든 또 다른 앱: <img src="assets/readme/persona-voice.svg" width="20" height="20" alt=""> [ChatGPT Persona Voice](https://github.com/miuuyy/ChatGPT-Persona-Voice) — ChatGPT와 Codex를 위한 로컬, 거의 실시간의 사용자 지정 음성.

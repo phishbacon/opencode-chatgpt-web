@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/hero.svg" width="960" alt="切换到网页版模型，继续使用 Codex。你的 ChatGPT 订阅。你的工作流。充分发挥模型能力。">
+  <img src="assets/readme/hero.svg" width="960" alt="切换到网页版模型，继续使用 OpenCode。你的 ChatGPT 订阅。你的工作流。充分发挥模型能力。">
 </p>
 
 <p align="center">
@@ -17,26 +17,26 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" width="960" alt="ChatGPT Web 实时轮次正在使用原生 Codex harness">
+  <img src="assets/demo.gif" width="960" alt="ChatGPT Web 实时轮次正在使用原生 OpenCode harness">
 </p>
 
 <p align="center">
   <a href="#get-started">开始使用</a> · <a href="https://github.com/phishbacon/opencode-chatgpt-web/releases">更新内容</a> · <a href="#architecture">架构</a> · <a href="TROUBLESHOOTING.md">故障排除</a>
 </p>
 
-在 Codex 原生模型选择器中使用账户可用的 ChatGPT 网页版模型，包括 Pro。消息通过已登录的 ChatGPT 网页会话发送，并受该账户适用的使用限制约束。保留原有的界面、任务、图片和流式输出。
+在 OpenCode 原生模型选择器中使用账户可用的 ChatGPT 网页版模型，包括 Pro。消息通过已登录的 ChatGPT 网页会话发送，并受该账户适用的使用限制约束。保留原有的界面、任务、图片和流式输出。
 
-完整 harness 模式通过 MCP 将 ChatGPT 连接到当前任务的文件、终端、工具和审批流程。对话始终关联到你的 Codex 任务，上下文增长时也能继续工作。
+完整 harness 模式通过 MCP 将 ChatGPT 连接到当前任务的文件、终端、工具和审批流程。对话始终关联到你的 OpenCode 任务，上下文增长时也能继续工作。
 
 <div id="get-started"><a id="quick-start"></a></div>
 
 ## 开始使用
 
-**可用模型：** Free/Go → **Luna / Think**；具有推理控制选项的账户 → **Instant–High**，并按实际可用状态提供 **Extra High** 和 **Pro**。启动器会自动检测账户可用的模型。
+**可用模型：** Free/Go → **Luna / Think**。付费账户 → **GPT-6.2 Sol** 与 **GPT-6 Sol**，提供 **Instant–High**，并按实际可用状态提供 **Extra High** 和 **GPT-6 Pro**。每个版本都有独立条目；已有对话会保留其选定版本。**GPT-5.6 Sol 已于 2026-12-23 由 ChatGPT 下线**：其条目仍可解析以保证旧对话继续可用，但不再出现在模型选择器中。可用性取决于账户和工作区。
 
 1. **安装启动器**：点击上方对应系统的下载按钮。
 2. **登录 ChatGPT**：在内置浏览器中登录并运行浏览器冒烟测试。
-3. **安装模型**：重启一次 Codex。在自动模式下，选择名称以 **(Web)** 结尾的模型。Pro 版本使用独立条目，Sol 推理等级通过 Effort 选择。Zero Risk 保留专用条目。
+3. **安装模型**：重启一次 OpenCode。在自动模式下，选择名称以 **(Web)** 结尾的模型。Pro 版本使用独立条目，Sol 推理等级通过 Effort 选择。Zero Risk 保留专用条目。
 4. **需要使用工具编程时**：打开启动器中的 **MCP**，完成下方的完整 harness 设置。
 
 应用已包含浏览器和运行时，无需另外安装 Chrome、Node 或 Bun。
@@ -67,13 +67,13 @@ irm https://github.com/phishbacon/opencode-chatgpt-web/releases/latest/download/
 
 自动模式在账户没有推理选择器时提供 Luna/Think；否则提供 Instant–High，并分别按账户实际可用状态显示 Extra High 和 Pro。
 
-| 模式 | 发送消息 | 本地 Codex 工具 |
+| 模式 | 发送消息 | 本地 OpenCode 工具 |
 | --- | --- | --- |
 | **Browser-only** | 自动 | 不支持 |
 | **Full harness (With Automation)** | 自动 | 支持，通过 MCP |
 | **Zero Risk** | 手动粘贴并发送 | 支持，通过独立 MCP 连接器 |
 
-Zero Risk 不读取或操作 ChatGPT 页面。请自行选择模型和 `Codex Zero Risk` 连接器，粘贴并发送准备好的提示词，再在启动器中确认 **Sent**。名称以 **(Web)** 结尾的自动模型会在 Codex 中提供其支持的 Effort 选项。Instant 和各个 Pro 版本使用独立条目，以保留各自的上下文额度；旧任务中保存的模型条目仍使用原来的固定模式。
+Zero Risk 不读取或操作 ChatGPT 页面。请自行选择模型和 `OpenCode Zero Risk` 连接器，粘贴并发送准备好的提示词，再在启动器中确认 **Sent**。名称以 **(Web)** 结尾的自动模型会在 OpenCode 中提供其支持的 Effort 选项。Instant 和各个 Pro 版本使用独立条目，以保留各自的上下文额度；旧任务中保存的模型条目仍使用原来的固定模式。
 
 <a id="full-harness"></a>
 
@@ -81,25 +81,31 @@ Zero Risk 不读取或操作 ChatGPT 页面。请自行选择模型和 `Codex Ze
 
 完整模式通过官方
 [OpenAI tunnel-client](https://github.com/openai/tunnel-client)
-将 ChatGPT 的工具调用连接回当前 Codex 任务。该隧道为出站连接：不会暴露公网 IP、开放入站端口，
+将 ChatGPT 的工具调用连接回当前 OpenCode 任务。该隧道为出站连接：不会暴露公网 IP、开放入站端口，
 也不需要配置路由器端口转发。
 
 > **限制**
 >
-> 有关 **GPT-5.6 Sol Pro** 和 **GPT-6 Astra** 当前的 ChatGPT 消息额度，请参阅
-> [Limits](https://github.com/miuuyy/codex-chatgpt-web/discussions/309)。Token 上下文上限取决于
-> 账户类型和所选 effort。Plus 的 Medium/High 使用实测的 90,000-token 窗口；启用实验性的
-> **3× context** 后最高为 270,000 tokens，并且全程支持原生 Codex compaction。
+> 当前的 ChatGPT 消息额度请参阅
+> [Limits](https://github.com/phishbacon/opencode-chatgpt-web/discussions)。Token 上下文上限取决于
+> 账户类型和所选 effort。Plus 的 Medium/High 使用实测的 90,000-token 窗口。
+>
+> GPT-6 Sol 支持在 Medium、High 以及可用的 Extra High 使用 Bigger Context：**Plus 上 120,000
+> tokens**，compaction 为 **110,000**；**Pro 上 240,000 tokens**，compaction 为 **220,000**。
+> GPT-6 Instant 使用标准上下文；GPT-6 Pro 保留其自身的 Bigger Context 上限。
+>
+> Bridge 会在 `/healthz` 上发布你自己账户实测的窗口与 compaction 前预算，identity 插件会据此
+> 同步 `opencode.json` 的 `limit.context`，因此以上数字仅供参考，并非权威值。
 
 1. 完成启动器中的必需设置。
 2. 在启动器中打开 **MCP**。请在将使用 ChatGPT 连接器的同一个 OpenAI 账户中创建 Tunnel
    和普通 API 密钥；创建密钥本身免费，也不会消耗模型 API 额度。
 3. 粘贴 Tunnel ID 和 API 密钥，然后点击 **连接 Harness**。
 4. 在 ChatGPT 设置中启用 **开发者模式**。新建连接器时选择 **Tunnel**，选择刚创建的
-   Tunnel，将 **身份验证** 设为 **无**，并将名称准确设置为 **Codex Native2**。
-5. 在 **Codex Native2** 的 **权限** 中选择 **允许所有操作**；**允许低风险操作** 会在命令和
-   补丁到达本地运行时前将其拦截。外层 Codex harness 仍会执行沙箱和审批规则。
-6. 运行 **验证运行时**，确认 **Codex Native2** 已连接并可用。
+   Tunnel，将 **身份验证** 设为 **无**，并将名称准确设置为 **opencode-chatgpt-web**。
+5. 在 **opencode-chatgpt-web** 的 **权限** 中选择 **允许所有操作**；**允许低风险操作** 会在命令和
+   补丁到达本地运行时前将其拦截。外层 OpenCode harness 仍会执行沙箱和审批规则。
+6. 运行 **验证运行时**，确认 **opencode-chatgpt-web** 已连接并可用。
 
 写入/修改操作还需要 ChatGPT 工作区及其管理员政策允许。请参阅
 [开发者模式和 MCP 应用](https://help.openai.com/en/articles/12584461-developer-mode-and-mcp-apps-in-chatgpt)。
@@ -114,11 +120,11 @@ Zero Risk 不读取或操作 ChatGPT 页面。请自行选择模型和 `Codex Ze
 <a id="operations"></a>
 
 使用 **活动** 页面查看安全的本地诊断，并通过 **设置 → 运行诊断** 执行端到端健康检查。设置页还可
-取消保留的浏览器任务，或在卸载前移除 Codex 集成。仅在需要为每个浏览器检查点保存截图时设置
+取消保留的浏览器任务，或在卸载前移除 OpenCode 集成。仅在需要为每个浏览器检查点保存截图时设置
 `CODEX_CHATGPT_WEB_BROWSER_DIAGNOSTICS=1`。
 
-新安装默认使用 **Compatibility V1** 以支持跨后端 subagent。**Native** 会保留 Codex 自身的
-功能设置，并启用明文 Web-to-Web V2 委派。切换协议后，请重启 Codex 并创建新任务：
+新安装默认使用 **Compatibility V1** 以支持跨后端 subagent。**Native** 会保留 OpenCode 自身的
+功能设置，并启用明文 Web-to-Web V2 委派。切换协议后，请重启 OpenCode 并创建新任务：
 
 ```bash
 codex-chatgpt-web subagents status
@@ -179,7 +185,7 @@ bun run smoke:subagents
 bun run app:package
 ```
 
-`dev:launcher` 在 `~/.codex-chatgpt-web-dev` 下使用独立配置和账户。`dev:chat` 使用真实浏览器与压缩流程，并提供明确的模拟工具结果，不改变正常 Codex 路由。设置和命令请参阅 [DEV chat harness](docs/dev-chat.md)。
+`dev:launcher` 在 `~/.codex-chatgpt-web-dev` 下使用独立配置和账户。`dev:chat` 使用真实浏览器与压缩流程，并提供明确的模拟工具结果，不改变正常 OpenCode 路由。设置和命令请参阅 [DEV chat harness](docs/dev-chat.md)。
 
 </details>
 
@@ -196,5 +202,3 @@ bun run app:package
 ---
 
 [故障排除](TROUBLESHOOTING.md) · [安全](SECURITY.md) · [贡献](CONTRIBUTING.md) · [MIT 许可证](LICENSE) · [CI](https://github.com/phishbacon/opencode-chatgpt-web/actions/workflows/ci.yml)
-
-我的另一个项目：<img src="assets/readme/persona-voice.svg" width="20" height="20" alt=""> [ChatGPT Persona Voice](https://github.com/miuuyy/ChatGPT-Persona-Voice) — 为 ChatGPT 和 Codex 提供本地、近实时的自定义声音。

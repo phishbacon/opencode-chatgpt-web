@@ -78,7 +78,7 @@ The shared browser, tunnel, and packaging machinery is documented in
 
 ## Get started
 
-**Available models:** Free/Go → **Luna / Think**. Paid accounts → **GPT-6.2 Sol**, **GPT-6 Sol**, and **GPT-5.6 Sol**, with **Instant–High**, plus **Extra High** and **Pro** when available. Each version has its own entry; existing chats keep their selected version. Availability depends on your account and workspace.
+**Available models:** Free/Go → **Luna / Think**. Paid accounts → **GPT-6.2 Sol** and **GPT-6 Sol**, with **Instant–High**, plus **Extra High** and **GPT-6 Pro** when available. Each version has its own entry; existing chats keep their selected version. **GPT-5.6 Sol was retired by ChatGPT on 2026-12-23**: its entries stay resolvable so older chats keep working, but it is no longer offered in the picker. Availability depends on your account and workspace.
 
 1. **Install the launcher** using the download for your system above.
 2. **Sign in to ChatGPT** in the embedded browser and run the browser smoke test.
@@ -137,16 +137,17 @@ The launcher's **MCP** page guides the complete setup. For the exact clicks, see
 
 > **Limits**
 >
-> See [Limits](https://github.com/miuuyy/codex-chatgpt-web/discussions/309) for the current
-> ChatGPT message allowances for **GPT-5.6 Sol Pro** and **GPT-6 Astra**. Context limits depend on
-> the account type and selected effort. Plus Medium/High uses a measured 90,000-token window.
-> GPT-5.6 supports up to 270,000 tokens with experimental **3× context** enabled, with native
-> OpenCode compaction supported throughout.
+> See [Limits](https://github.com/phishbacon/opencode-chatgpt-web/discussions) for the current
+> ChatGPT message allowances. Context limits depend on the account type and selected effort.
+> Plus Medium/High uses a measured 90,000-token window.
 >
 > GPT-6 Sol supports Bigger Context at Medium, High and available Extra High: **120,000 tokens
 > on Plus**, with compaction at **110,000**, and **240,000 on Pro**, with compaction at **220,000**.
-> GPT-6 Instant uses standard context.
-> GPT-5.6 and GPT-6 Pro keep their existing Bigger Context limits.
+> GPT-6 Instant uses standard context; GPT-6 Pro keeps its own Bigger Context limits.
+
+The bridge publishes the exact measured windows and pre-compaction budgets for your own account
+on `/healthz`, and the identity plugin keeps `limit.context` in `opencode.json` in step with them
+— so the figures above are indicative, not authoritative.
 
 1. Finish the required setup, open **MCP**, create the Tunnel and regular API key, then press
    **Connect harness**.
@@ -256,5 +257,3 @@ bun run app:package
 ---
 
 [Troubleshooting](TROUBLESHOOTING.md) · [Security](SECURITY.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [CI](https://github.com/phishbacon/opencode-chatgpt-web/actions/workflows/ci.yml)
-
-Also by me: <img src="assets/readme/persona-voice.svg" width="20" height="20" alt=""> [ChatGPT Persona Voice](https://github.com/miuuyy/ChatGPT-Persona-Voice) — local, near-real-time custom voices for ChatGPT and Codex.
