@@ -508,6 +508,12 @@ export class ChatGptSubmissionRejectionObserver {
     );
   }
 
+  /** #1037: the stream projection read a size rejection from a stream ChatGPT then cancelled. */
+  observeStreamSizeRejection(): void {
+    if (!this.page || !this.sawOwnedRequest) return;
+    this.observeRejection(Promise.resolve(true));
+  }
+
   /** Capture before Send. Product alerts can replace every turn, outside the bound response. */
   async captureAlertBaseline(): Promise<void> {
     if (!this.page) throw new Error("Cannot capture submission alerts before observing its page");
@@ -3972,7 +3978,7 @@ export class ChatGptBrowserWorker {
     const composerForm = composer.locator("xpath=ancestor::form[1]");
     const input = composerForm.locator('input[data-testid="upload-photos-input"], input[type="file"][multiple]:not([accept])');
     await input.waitFor({ state: "attached", timeout: 20_000 });
-    const uploads = await observeChatGptAttachmentUploads(page, files.map(file => file.name));
+    const uploads = await observeChatGptAttachmentUploads(page, files.map(({ name, mimeType }) => ({ name, mimeType })));
     const previewWait = new AbortController();
     try {
       await withBrowserTurnAbort(input.setInputFiles(files), abortSignal);
@@ -4888,7 +4894,7 @@ export class ChatGptBrowserWorker {
     const submissionRejection = new ChatGptSubmissionRejectionObserver(error => rejectionAbort.abort(error));
     const streamDiagnostics = new ChatGptStreamDiagnostics(state => {
       console.info(`[chatgpt-web] stream_lifecycle ${JSON.stringify({ traceId: turn.traceId, ...state })}`);
-    });
+    }, () => submissionRejection.observeStreamSizeRejection());
     let lastGenerationProgress = 0;
     const generation = {
       active: () => submissionRejection.hasActiveResponse(),

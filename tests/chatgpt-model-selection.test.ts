@@ -27,9 +27,10 @@ test("5.6 row selection accepts ChatGPT's departure notice without matching othe
     ["GPT-5.6 Sol Pro", true],
     ["GPT-5.6 Sol Leaving on December 23", true],
     ["GPT-5.6 Sol Pro Leaving on December 23", true],
-    // ChatGPT dropped "Sol" from the title on 2026-11-29; the notice now follows a bare version.
+    // ChatGPT dropped "Sol" from the title on 2026-11-29, and retired the Sol row on
+    // 2026-12-23; the picker now serves a bare version (and a "GPT-5.6 Luna" row on Free).
     ["GPT-5.6 Leaving on December 23", true],
-    ["GPT-5.6", false], ["GPT-5.6 Solander", false], ["GPT-5.6.1 Sol", false],
+    ["GPT-5.6", true], ["GPT-5.6 Solander", false], ["GPT-5.6.1 Sol", false],
     ["GPT-6 Sol", false], ["GPT-5.6 Astra", false], ["GPT-6 Sol Leaving on December 23", false],
   ] as const) {
     const menu = { menu: {
