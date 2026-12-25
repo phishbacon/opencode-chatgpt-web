@@ -67,6 +67,8 @@ describe("native /models augmentation", () => {
     expect(legacy.map(model => model.slug)).toEqual(CHATGPT_WEB_LEGACY_MODEL_ROUTES.map(route => route.slug));
     expect(legacy.map(model => [model.context_window, model.auto_compact_token_limit])).toEqual([
       [111_193, 95_000], [111_193, 95_000], [111_193, 95_000], [111_193, 95_000], [112_193, 95_000],
+      // GPT-5.6 Sol retired 2026-12-23: its three routes joined the hidden legacy set.
+      [111_193, 95_000], [111_193, 95_000], [112_193, 95_000],
     ]);
     expect(web.map(model => model.slug)).toEqual(CHATGPT_WEB_MODEL_ROUTES.map(route => route.slug));
     expect(web.map(model => model.display_name)).toEqual(CHATGPT_WEB_MODEL_ROUTES.map(route => route.displayName));
@@ -168,8 +170,8 @@ describe("native /models augmentation", () => {
       "gpt-5.6-sol",
       "chatgpt-web/gpt-6.2-sol",
       "chatgpt-web/gpt-6-sol",
-      "chatgpt-web/gpt-5.6-pro",
       "chatgpt-web/gpt-6-pro",
+      "chatgpt-web/gpt-6.2-sol-instant",
     ]);
     expect(models.find(model => model.slug === "chatgpt-web/light")?.priority).toBe(3);
     expect(models.find(model => model.slug === "chatgpt-web/gpt-6.2-sol-instant")?.priority).toBe(3);
@@ -224,12 +226,19 @@ describe("native /models augmentation", () => {
     expect(web.map(model => model.slug)).toEqual([
       "chatgpt-web/gpt-6.2-sol-instant", "chatgpt-web/gpt-6.2-sol",
       "chatgpt-web/gpt-6-sol-instant", "chatgpt-web/gpt-6-sol",
-      "chatgpt-web/gpt-5.6-sol-instant", "chatgpt-web/gpt-5.6-sol",
       "chatgpt-web/light", "chatgpt-web/medium", "chatgpt-web/high", "chatgpt-web/extra-high",
+      // GPT-5.6 Sol retired 2026-12-23: hidden legacy routes sort after the visible set.
+      "chatgpt-web/gpt-5.6-sol-instant", "chatgpt-web/gpt-5.6-sol",
     ]);
     expect(web.every(model => model.tool_mode === null)).toBe(true);
     expect(web.every(model => model.multi_agent_version === "v2")).toBe(true);
-    expect(web.filter(model => model.visibility === "hide").every(model => (model.supported_reasoning_levels as unknown[]).length === 1)).toBe(true);
+    // A retired route keeps exactly the efforts it declared, so old task identities stay
+    // resolvable: GPT-5.6 Sol bundles medium/high/xhigh while the older one-effort routes do not.
+    expect(web.filter(model => model.visibility === "hide").every(model => {
+      const route = CHATGPT_WEB_LEGACY_MODEL_ROUTES.find(candidate => candidate.slug === model.slug)!;
+      return (model.supported_reasoning_levels as unknown[]).length
+        === (route.supportedCodexEfforts ?? [route.codexEffort]).length;
+    })).toBe(true);
     expect(web.map(model => ({
       contextWindow: model.context_window,
       effectiveContextWindowPercent: model.effective_context_window_percent,
@@ -241,9 +250,9 @@ describe("native /models augmentation", () => {
       { contextWindow: 90_000, effectiveContextWindowPercent: 89, autoCompactTokenLimit: 80_000 },
       { contextWindow: 41_000, effectiveContextWindowPercent: 78, autoCompactTokenLimit: 32_000 },
       { contextWindow: 90_000, effectiveContextWindowPercent: 89, autoCompactTokenLimit: 80_000 },
+      { contextWindow: 90_000, effectiveContextWindowPercent: 89, autoCompactTokenLimit: 80_000 },
+      { contextWindow: 90_000, effectiveContextWindowPercent: 89, autoCompactTokenLimit: 80_000 },
       { contextWindow: 41_000, effectiveContextWindowPercent: 78, autoCompactTokenLimit: 32_000 },
-      { contextWindow: 90_000, effectiveContextWindowPercent: 89, autoCompactTokenLimit: 80_000 },
-      { contextWindow: 90_000, effectiveContextWindowPercent: 89, autoCompactTokenLimit: 80_000 },
       { contextWindow: 90_000, effectiveContextWindowPercent: 89, autoCompactTokenLimit: 80_000 },
     ]);
   });

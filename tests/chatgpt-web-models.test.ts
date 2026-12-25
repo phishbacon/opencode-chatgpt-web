@@ -45,11 +45,15 @@ describe("fixed ChatGPT Web model routes", () => {
       ["chatgpt-web/high", "high", "high"],
       ["chatgpt-web/extra-high", "xhigh", "xhigh"],
       ["chatgpt-web/pro", "ultra", "max"],
+      // GPT-5.6 Sol was retired on 2026-12-23; its routes stay resolvable but hidden.
+      ["chatgpt-web/gpt-5.6-sol-instant", "low", "low"],
+      ["chatgpt-web/gpt-5.6-sol", "high", "high"],
+      ["chatgpt-web/gpt-5.6-pro", "max", "max"],
     ]);
     expect(CHATGPT_WEB_MODEL_ROUTES.map(route => route.displayName)).toEqual([
       "GPT-6.2 Sol Instant (Web)", "GPT-6.2 Sol (Web)",
       "GPT-6 Sol Instant (Web)", "GPT-6 Sol (Web)",
-      "GPT-5.6 Sol Instant (Web)", "GPT-5.6 Sol (Web)", "GPT-5.6 Pro (Web)", "GPT-6 Pro (Web)",
+      "GPT-6 Pro (Web)",
     ]);
     expect(CHATGPT_WEB_LUNA_MODEL_ROUTE.displayName).toBe("Luna (Web)");
   });
@@ -60,8 +64,6 @@ describe("fixed ChatGPT Web model routes", () => {
       "chatgpt-web/gpt-6.2-sol",
       "chatgpt-web/gpt-6-sol-instant",
       "chatgpt-web/gpt-6-sol",
-      "chatgpt-web/gpt-5.6-sol-instant",
-      "chatgpt-web/gpt-5.6-sol",
     ]);
     expect(availableChatGptWebModelRoutes({ solAvailable: true, extraHighAvailable: true, proAvailable: true }))
       .toEqual(CHATGPT_WEB_MODEL_ROUTES);
@@ -77,7 +79,6 @@ describe("fixed ChatGPT Web model routes", () => {
       .toEqual([
         "chatgpt-web/gpt-6.2-sol-instant", "chatgpt-web/gpt-6.2-sol",
         "chatgpt-web/gpt-6-sol-instant", "chatgpt-web/gpt-6-sol",
-        "chatgpt-web/gpt-5.6-sol-instant", "chatgpt-web/gpt-5.6-sol",
       ]);
     const request = parsed("chatgpt-web/extra-high", "low");
     expect(routeChatGptWebRequest(request, config).adapterEffort).toBe("xhigh");

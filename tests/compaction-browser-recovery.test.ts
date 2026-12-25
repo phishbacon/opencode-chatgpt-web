@@ -50,7 +50,9 @@ test.each([
     selectModelAndEffort: async (_page: unknown, model: string, effort: string, _capabilities: unknown,
       _diagnostic: unknown, trackUsage: boolean, family: string) => {
       expect(trackUsage).toBe(false);
-      expect(family).toBe(gpt6Pro && effort === "max" ? "6" : "5.6");
+      // GPT-5.6 Sol was retired on 2026-12-23, so Pro staging no longer pins a separate
+      // family: staging runs at the lower effort of the requested family.
+      expect(family).toBe(gpt6Pro ? "6" : "5.6");
       actions.push(`effort:${effort}`);
       return resolveChatGptWebModelMode(model, effort, capabilities);
     },

@@ -76,15 +76,15 @@ test("proxies official /models auth and query, then appends grouped and legacy W
     "chatgpt-web/gpt-6.2-sol",
     "chatgpt-web/gpt-6-sol-instant",
     "chatgpt-web/gpt-6-sol",
-    "chatgpt-web/gpt-5.6-sol-instant",
-    "chatgpt-web/gpt-5.6-sol",
-    "chatgpt-web/gpt-5.6-pro",
     "chatgpt-web/gpt-6-pro",
     "chatgpt-web/light",
     "chatgpt-web/medium",
     "chatgpt-web/high",
     "chatgpt-web/extra-high",
     "chatgpt-web/pro",
+    "chatgpt-web/gpt-5.6-sol-instant",
+    "chatgpt-web/gpt-5.6-sol",
+    "chatgpt-web/gpt-5.6-pro",
   ]);
   expect(body.models[0]!.context_window).toBe(300_000);
   expect(body.models[0]!.max_context_window).toBe(371_851);

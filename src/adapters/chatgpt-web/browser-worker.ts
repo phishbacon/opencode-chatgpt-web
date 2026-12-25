@@ -3940,7 +3940,8 @@ export class ChatGptBrowserWorker {
         // Smoke owns its model selection; capability inspection only reads the resulting range.
         const activation = await activateChatGptEffortMenu(page, control);
         abortSignal?.throwIfAborted();
-        const selected = await selectChatGptModelFamily(activation, "5.6", () => activateChatGptEffortMenu(page, control));
+        // GPT-5.6 Sol was retired on 2026-12-23, so probe a family whose Sol row still exists.
+        const selected = await selectChatGptModelFamily(activation, "6", () => activateChatGptEffortMenu(page, control));
         account = await readChatGptEffortCapabilities(selected, { signal: abortSignal });
       } finally {
         await page.keyboard.press("Escape").catch(() => {});
@@ -3956,7 +3957,7 @@ export class ChatGptBrowserWorker {
     const response = await this.runBrowserTurn({
       traceId,
       modelId,
-      modelFamily: account.solAvailable ? "5.6" : undefined,
+      modelFamily: account.solAvailable ? "6" : undefined,
       reasoning,
       capabilities,
       prepare: async () => ({ text: CHATGPT_SMOKE_TEXT, images: [], release: () => {} }),
@@ -4920,12 +4921,10 @@ export class ChatGptBrowserWorker {
         stages: multipartStages, finalPrompt, estimatedInputTokens, finalMessageTokens,
         maxMessageChars, stageMessageTokens, maxStageMessageTokens, maxStageChars, stagingMode,
       } = checkChatGptWebTransport(prepared, turn.modelId, requestedMode, browserCapabilities, turn.modelFamily, transactionId);
-      // Pro's inert context uploads have always used 5.6 Sol. Pin that existing
-      // transport explicitly now that Latest/GPT-6 uses 6 Sol at lower efforts.
-      // The final answer still selects and verifies the requested Pro family.
-      const stagingFamily = multipartStages && turn.modelFamily === "6"
-        && requestedMode.effort === "max" && stagingMode.effort !== "max"
-        ? "5.6" : turn.modelFamily;
+      // GPT-5.6 Sol was retired on 2026-12-23. Pro's inert context uploads used to be
+      // pinned to it as a lower-effort transport; staging now runs at the lower effort of
+      // the requested family, which is what Latest/GPT-6 already did.
+      const stagingFamily = turn.modelFamily;
       const deadline = this.config.turnTimeoutMs === undefined
         ? undefined
         : Date.now() + this.config.turnTimeoutMs;

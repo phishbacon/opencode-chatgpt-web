@@ -264,8 +264,8 @@ test.skipIf(!process.env.CHATGPT_DOM_TEST_BROWSER)(`smoke handles a sliderless d
       <button type="button" ${scenario === "delayed" ? "hidden" : ""} data-codex-intelligence-trigger="true" data-composer-navigation-target="reasoning"
         aria-haspopup="menu" aria-controls="picker" aria-expanded="false">Medium</button></form>
       <div id="picker" role="menu" hidden><div data-model-picker-view="advanced">
-        <div role="menuitemradio" aria-checked="true">6</div>
-        <div role="menuitemradio" aria-checked="false" id="gpt56">${scenario === "subtitle"
+        <div role="menuitemradio" aria-checked="false" id="gpt6">6</div>
+        <div role="menuitemradio" aria-checked="true" id="gpt56">${scenario === "subtitle"
           ? "<div data-menu-row-content><div><span>GPT-5.6 Sol</span><span>Ngừng cung cấp vào 23 tháng 12</span></div></div>"
           : "GPT-5.6 Sol"}</div>
         <div id="effort"></div>
@@ -274,19 +274,19 @@ test.skipIf(!process.env.CHATGPT_DOM_TEST_BROWSER)(`smoke handles a sliderless d
         const view=document.querySelector('[data-model-picker-view]');
         if (${scenario === "delayed"}) setTimeout(()=>{control.hidden=false;},300);
         control.onclick=()=>{menu.hidden=false;control.setAttribute('aria-expanded','true');};
-        document.querySelectorAll('[role=menuitemradio]')[1].onclick=()=>{
-          document.querySelectorAll('[role=menuitemradio]').forEach((el,i)=>el.setAttribute('aria-checked',String(i===1)));
+        document.querySelectorAll('[role=menuitemradio]')[0].onclick=()=>{
+          document.querySelectorAll('[role=menuitemradio]').forEach((el,i)=>el.setAttribute('aria-checked',String(i===0)));
           view.setAttribute('data-model-picker-view','simple');
           if (${scenario === "cancelled-slider"}) {setTimeout(()=>window.cancelSmoke(),100);return;}
-          document.querySelector('#effort').innerHTML='<span id="status" role="status">5.6 Sol High, 3 of 5.</span>'
+          document.querySelector('#effort').innerHTML='<span id="status" role="status">6 Sol High, 3 of 5.</span>'
             +'<div role="menuitem" tabindex="0" aria-describedby="status">'
             +'<div data-model-picker-power-slider style="height:30px;width:250px">'
             +'<span data-orientation="horizontal" aria-disabled="false">'
             +Array.from({length:5},(_,i)=>'<span data-selected="'+(i<=2)+'"></span>').join('')
             +'<span role="slider" aria-hidden="true" aria-valuemin="0" aria-valuemax="4" aria-valuenow="2"></span></span></div></div>';
-          control.textContent='5.6 Sol High';
+          control.textContent='6 Sol High';
         };
-        if (${scenario === "missing-family"}) document.querySelectorAll('[role=menuitemradio]')[1].remove();
+        if (${scenario === "missing-family"}) document.querySelector('#gpt6').remove();
         document.addEventListener('keydown',e=>{if(e.key==='Escape'){menu.hidden=true;control.setAttribute('aria-expanded','false');}});
       </script>`);
     expect(await page.locator('[role=slider]').count()).toBe(0);
@@ -297,12 +297,12 @@ test.skipIf(!process.env.CHATGPT_DOM_TEST_BROWSER)(`smoke handles a sliderless d
     let turns = 0;
     worker.runBrowserTurn = async (options: any) => {
       turns += 1;
-      expect(options.modelFamily).toBe("5.6");
+      expect(options.modelFamily).toBe("6");
       expect(options.reasoning).toBe("high");
       expect(options.capabilities).toEqual({
         solAvailable: true, extraHighAvailable: true, proAvailable: true, localToolsEnabled: false,
       });
-      expect(await page.locator('[role=menuitemradio][aria-checked=true]').getAttribute('id')).toBe("gpt56");
+      expect(await page.locator('[role=menuitemradio][aria-checked=true]').getAttribute('id')).toBe("gpt6");
       expect(await page.locator('#picker').isVisible()).toBe(false);
       return "CODEX WEB GPT READY";
     };
