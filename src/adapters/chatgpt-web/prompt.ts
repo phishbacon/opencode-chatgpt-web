@@ -218,12 +218,17 @@ export const CHATGPT_MAX_INPUT_IMAGES = 10;
 export const CHATGPT_COMPACTION_PROMPT_JSON_BYTE_BUDGET = 110_000;
 
 /**
- * Staged messages follow ChatGPT's measured composer limits, which vary by plan and effort.
- * Compaction adds two local budgets of its own: every framed stage must stay under the token
- * envelope below, and the whole transaction must fit the transaction budget, so preflight
- * rejects a doomed plan before a browser turn can burn its stage budget in a retry loop.
- * Ordinary turns cannot drop history, so they fail toward compaction instead.
+ * Staged messages follow ChatGPT's measured composer limits, which vary by plan and effort,
+ * but those limits are not what a multipart stage actually survives: ChatGPT's composer
+ * refuses oversized staged messages client-side, the model never acknowledges, and the
+ * caller retries the doomed submission until its stage budget burns out. The only refusal
+ * reproduced against a live account is 233,188 characters (2026-12-25, Plus, GPT-6 High),
+ * so the bound sits just under it. Note the recorded refusals from 2026-11-09 were lower
+ * (124,697 and 148,000); if those reproduce, tighten this. Fail toward compaction before a
+ * browser turn can sit in that loop. Luna keeps its own measured Free-plan budget: it cannot
+ * /compact, so its transport bound is the only bound it has.
  */
+export const CHATGPT_STAGED_MESSAGE_CHAR_BUDGET = 230_000;
 export const CHATGPT_STAGED_MESSAGE_TOKEN_BUDGET = 28_000;
 export const CHATGPT_COMPACTION_TRANSACTION_TOKEN_BUDGET = 140_000;
 
@@ -390,8 +395,14 @@ function shieldSerializedContext(json: string): string {
   // #886: even fenced JSON can enter ChatGPT's rich user-message renderer, which
   // rewrites escaped quotes and Markdown and auto-links URLs. Encode string
   // lexemes only; structural JSON punctuation and decoded context stay unchanged.
+  // Escape exactly the characters #886's own regression pins down: Markdown
+  // structure (`< > [ ] * _ ~ #`), code spans (backtick) and URL schemes (`:`,
+  // which is what makes a run of text auto-linkable). `(` `)` are deliberately
+  // left alone: they only act inside `[text](url)`, which is already inert once
+  // `[` is escaped, and they are the single most common delimiter in code —
+  // escaping them inflated every staged record from 1.35x to 1.57x for nothing.
   return json.replace(/"(?:\\.|[^"\\])*"/g, lexeme => lexeme.replace(
-    /\\(["\\])|[<>[\]*_~():#`]/g,
+    /\\(["\\])|[<>[\]*_~:#`]/g,
     (match, escaped: string | undefined) => "\\u" + (escaped ?? match).charCodeAt(0).toString(16).padStart(4, "0"),
   ));
 }
@@ -801,7 +812,7 @@ export function compileChatGptWebPrompt(
           // ChatGPT's composer line does not care whose turn it is: every staged message
           // shares the accepted char bound, while the token bound stays compaction-only so
           // ordinary turns keep their published token budgets.
-          const charLimit = limits.browserComposerCharLimit ?? Infinity;
+          const charLimit = Math.min(limits.browserComposerCharLimit ?? Infinity, CHATGPT_STAGED_MESSAGE_CHAR_BUDGET);
           const framedTokenLimit = isOpenCodeCompactionRequest(parsed)
             ? Math.min(tokenLimit, CHATGPT_STAGED_MESSAGE_TOKEN_BUDGET)
             : tokenLimit;
@@ -881,7 +892,8 @@ export function compileChatGptWebPrompt(
       const framed = final
         ? formatChatGptWebMultipartCommit(multipart, stagingTransactionId)
         : formatChatGptWebMultipartStage(payload, stagingTransactionId, index + 1, multipart.parts.length, multipart.flavor).text;
-      return estimateTokens(framed, parsed.modelId) > CHATGPT_STAGED_MESSAGE_TOKEN_BUDGET;
+      return framed.length > CHATGPT_STAGED_MESSAGE_CHAR_BUDGET
+        || estimateTokens(framed, parsed.modelId) > CHATGPT_STAGED_MESSAGE_TOKEN_BUDGET;
     });
   };
   const exceedsCompactionBudget = (): boolean => compiled.multipart

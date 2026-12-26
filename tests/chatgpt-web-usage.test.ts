@@ -78,8 +78,8 @@ test("multipart selection accounts for whole-record and composer fit before subm
   const plus = { ...capabilities, extraHighAvailable: false, proAvailable: false };
   for (const [contents, expected] of [
     [["small task"], undefined],
-    [[50_000, 40_000, 50_000, 5_000].map(n => "word ".repeat(n)), 6],
-    [Array.from({ length: 3 }, () => " ".repeat(450_000)), 6],
+    [[40_000, 32_000, 40_000, 4_000].map(n => "word ".repeat(n)), 6],
+    [Array.from({ length: 3 }, () => " ".repeat(180_000)), 6],
   ] as const) {
     const parsed = request("");
     parsed.context.messages = contents.map((content, index) => ({ role: "user", content, timestamp: index + 1 }));
@@ -90,18 +90,15 @@ test("multipart selection accounts for whole-record and composer fit before subm
         .toEqual([...contents]);
     }
   }
-  // Low-token text can still exceed the reasoning model's server character ceiling.
-  // Stage the complete record instead of sending it inline or dropping its contents.
+  // Low-token text can still exceed the reasoning model's server character ceiling. Stage the
+  // complete record instead of sending it inline or dropping its contents — but only while the
+  // staged message fits the character bound ChatGPT actually accepts. Above it no plan survives,
+  // so fail before submission instead of retrying against a disabled Send.
   const sparsePro = request("x".repeat(600_000));
-  const stagedPro = compileBiggerContextPrompt(sparsePro, capabilities);
-  expect(stagedPro.multipart?.parts.length).toBe(2);
-  expect(stagedPro.multipart!.parts.flatMap(part => JSON.parse(part).records).map(record => record.message.content))
-    .toEqual([sparsePro.context.messages[0]!.content]);
-  const proMessages = compiledChatGptWebMessages(stagedPro);
-  expect(proMessages[1]!.length).toBeLessThanOrEqual(500_000);
-  expect(resolveChatGptWebMultipartStagingMode(
-    "gpt-5.6-sol", capabilities, estimateTokens(proMessages[0]!), proMessages[0]!.length,
-  ).effort).toBe("max");
+  expect(() => compileBiggerContextPrompt(sparsePro, capabilities)).toThrow("staged-message limit");
+  // A stage only the Pro composer can carry still selects max staging; the bound above is what
+  // refuses such a stage before it can be planned.
+  expect(resolveChatGptWebMultipartStagingMode("gpt-5.6-sol", capabilities, 5_000, 600_000).effort).toBe("max");
 }, 60_000);
 
 test("Bigger Context compaction preserves a whole record above the inline JSON byte limit", () => {
@@ -118,7 +115,7 @@ test("the same GPT-6 history uses two messages on Plus and fits inline on Pro", 
   const parsed = request("");
   parsed._chatgptModelFamily = "6";
   parsed.context.messages = Array.from({ length: 4 }, (_, index) => ({
-    role: "user", content: `record-${index}: ${"word ".repeat(24_000)}`, timestamp: index + 1,
+    role: "user", content: `record-${index}: ${"word ".repeat(22_000)}`, timestamp: index + 1,
   }));
   const original = structuredClone(parsed);
   for (const proAvailable of [false, true]) {
@@ -291,7 +288,7 @@ test("Pro compaction keeps all records across smaller uploads when two parts nee
     parsed._compactionRequest = true;
     parsed.options.reasoning = effort;
     parsed.context.messages = Array.from({ length: 12 }, (_, i) => ({
-      role: "user", content: `record ${i}\n` + " ".repeat(190_000), timestamp: i,
+      role: "user", content: `record ${i}\n` + " ".repeat(100_000), timestamp: i,
     }));
     const mode = resolveChatGptWebModelMode(parsed.modelId, effort, capabilities);
     const compiled = compileBiggerContextPrompt(parsed, capabilities);
@@ -305,8 +302,8 @@ test("Pro compaction keeps all records across smaller uploads when two parts nee
   }
 }, 60_000);
 
-test("compaction keeps a complete two-part plan for an indivisible record that needs Pro staging", () => {
-  const parsed = request(" ".repeat(600_000));
+test("compaction keeps a complete two-part plan for an indivisible record", () => {
+  const parsed = request(" ".repeat(200_000));
   parsed._compactionRequest = true;
   parsed._chatgptModelFamily = "6";
   const compiled = compileBiggerContextPrompt(parsed, capabilities);
@@ -315,7 +312,11 @@ test("compaction keeps a complete two-part plan for an indivisible record that n
   const messages = compiled.multipart!.parts.flatMap(part => JSON.parse(part).records);
   expect(messages.map(record => record.message.content)).toEqual(parsed.context.messages.map(record => record.content));
   const mode = resolveChatGptWebModelMode(parsed.modelId, "high", capabilities);
-  expect(checkChatGptWebTransport(compiled, parsed.modelId, mode, capabilities, "6").stagingMode.effort).toBe("max");
+  // Every stage inside the staged-message bound rides the cheapest effort. Only a stage above
+  // the reasoning composer's character ceiling needs Pro staging — that size is exactly what
+  // the staged-message bound refuses before it can be planned.
+  expect(checkChatGptWebTransport(compiled, parsed.modelId, mode, capabilities, "6").stagingMode.effort).toBe("low");
+  expect(resolveChatGptWebMultipartStagingMode(parsed.modelId, capabilities, 5000, 600_000, "6").effort).toBe("max");
   expect(() => resolveChatGptWebMultipartStagingMode(parsed.modelId, capabilities, 5000, 600_000, "6.2"))
     .toThrow("No ChatGPT effort available");
 }, 30_000);

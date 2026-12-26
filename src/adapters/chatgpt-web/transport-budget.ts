@@ -15,7 +15,7 @@ import {
   CHATGPT_WEB_LUNA_MODEL_ID, CHATGPT_WEB_MODEL_ID, chatGptWebStagingEfforts, resolveChatGptWebModelMode,
   type ChatGptWebCapabilities, type ChatGptWebModelMode,
 } from "./model";
-import { isChatGptWebMultipartPartCount, type CompiledChatGptWebPrompt } from "./prompt";
+import { CHATGPT_STAGED_MESSAGE_CHAR_BUDGET, isChatGptWebMultipartPartCount, type CompiledChatGptWebPrompt } from "./prompt";
 
 export function assertChatGptWebInputWithinLimits(
   estimatedInputTokens: number,
@@ -94,6 +94,21 @@ export function assertChatGptWebMultipartInputWithinLimits(
   }
   if (!supportsChatGptWebBiggerContext(modelId, effort, modelFamily)) {
     throw new Error(CHATGPT_WEB_GPT6_INSTANT_BIGGER_CONTEXT_ERROR);
+  }
+  // ChatGPT's composer refuses oversized staged messages client-side, well below the
+  // measured composer limits above: the model never acknowledges and the caller retries
+  // the doomed submission until its stage budget burns out. The bound lives in
+  // CHATGPT_STAGED_MESSAGE_CHAR_BUDGET, whose comment carries the measurements. Luna
+  // keeps its own measured Free-plan budget: it cannot /compact, so its transport bound
+  // is the only bound it has.
+  if (modelId !== CHATGPT_WEB_LUNA_MODEL_ID && transport && (
+    transport.maxStageChars > CHATGPT_STAGED_MESSAGE_CHAR_BUDGET
+    || transport.finalMessageChars > CHATGPT_STAGED_MESSAGE_CHAR_BUDGET
+  )) {
+    throw new ChatGptWebAdapterError(
+      `A staged ChatGPT message needs up to ${Math.max(transport.maxStageChars, transport.finalMessageChars).toLocaleString("en-US")} characters, above the ${CHATGPT_STAGED_MESSAGE_CHAR_BUDGET.toLocaleString("en-US")}-character staged-message limit ChatGPT currently accepts. Run /compact so every staged message fits, then retry.`,
+      { status: 400, errorType: "invalid_request_error", code: "context_length_exceeded", retryable: false },
+    );
   }
   const assertMessageBoundary = (
     label: "stage" | "final part",
