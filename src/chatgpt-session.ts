@@ -1,6 +1,7 @@
 import { CHATGPT_COMPOSER_SELECTOR, chatGptThinkButtons } from "./chatgpt-ui/composer";
 import {
   CHATGPT_EFFORT_CONTROL_SELECTOR,
+  CHATGPT_EFFORT_ITEM_SELECTOR,
   activateChatGptEffortMenu,
   chatGptLockedEffortPanel,
   chatGptLockedEffortMessage,
@@ -8,8 +9,9 @@ import {
   readChatGptEffortSnapshot,
   type ChatGptEffortActivation,
 } from "./chatgpt-ui/model-picker";
+import { selectChatGptModelFamily } from "./adapters/chatgpt-web/model-selection";
 import type { Locator, Page } from "playwright-core";
-import type { ChatGptWebAccountCapabilities } from "./chatgpt-web-models";
+import type { ChatGptWebAccountCapabilities, ChatGptWebModelFamily } from "./chatgpt-web-models";
 
 export const CHATGPT_NEW_CHAT_URL = "https://chatgpt.com/";
 export function chatGptNewChatUrl(useTemporaryChats = false): string {
@@ -48,6 +50,14 @@ type ChatGptCapabilityProbeOptions = {
   settleMs?: number;
   signal?: AbortSignal;
   onFailureBeforeCleanup?: (error: unknown) => Promise<void>;
+  /**
+   * Read the range of this Sol row family before trusting it. The picker can open on a
+   * bundled row ("Latest": 6.2 Sol + 6 Pro) whose slider spans Extra High and Pro stops
+   * that the requested family's own row does not expose; trusting that range reported
+   * account capabilities the composer then refused at Send (2026-12-28). Probes that must
+   * not touch the picker's selection leave this unset and read the current surface.
+   */
+  selectFamily?: ChatGptWebModelFamily;
 };
 
 /** Undefined means the known Luna/Think control was verified, not merely a missing picker. */
@@ -105,6 +115,14 @@ export async function waitForChatGptEffortControl(
   }
 }
 
+/**
+ * A hydrated picker keeps rendering for a while after its first paint. Two identical
+ * reads across this window reject the transient ranges hydration publishes — a full
+ * Pro step array on an account whose settled slider stops at High — so a probe never
+ * caches capabilities the composer later refuses.
+ */
+const CHATGPT_CAPABILITY_SNAPSHOT_SETTLE_MS = 250;
+
 /** Read only the selected model's rendered range; callers own selection and menu cleanup. */
 export async function readChatGptEffortCapabilities(
   activation: ChatGptEffortActivation,
@@ -117,9 +135,24 @@ export async function readChatGptEffortCapabilities(
   if (await waitForChatGptEffortRange(activation, timeout, options.signal) === "locked") {
     throw new Error(await chatGptLockedEffortMessage(chatGptLockedEffortPanel(activation.menu)));
   }
-  const { available } = await readChatGptEffortSnapshot(activation.sliderContainer);
-  options.signal?.throwIfAborted();
-  return { solAvailable: true, extraHighAvailable: available[3] === true, proAvailable: available[4] === true };
+  const settleDeadline = Date.now() + timeout;
+  let previous: Awaited<ReturnType<typeof readChatGptEffortSnapshot>> | undefined;
+  for (;;) {
+    const snapshot = await readChatGptEffortSnapshot(activation.sliderContainer);
+    options.signal?.throwIfAborted();
+    const settled = previous !== undefined
+      && previous.min === snapshot.min && previous.max === snapshot.max && previous.value === snapshot.value
+      && previous.available.length === snapshot.available.length
+      && previous.available.every((available, index) => available === snapshot.available[index]);
+    previous = snapshot;
+    if (settled) {
+      return { solAvailable: true, extraHighAvailable: snapshot.available[3] === true, proAvailable: snapshot.available[4] === true };
+    }
+    if (Date.now() >= settleDeadline) {
+      throw new Error("ChatGPT effort availability did not settle on one rendered range");
+    }
+    await new Promise(resolveSleep => setTimeout(resolveSleep, CHATGPT_CAPABILITY_SNAPSHOT_SETTLE_MS));
+  }
 }
 
 export async function detectChatGptAccountCapabilities(
@@ -135,8 +168,17 @@ export async function detectChatGptAccountCapabilities(
   }
   if (!effortButton) return { solAvailable: false, extraHighAvailable: false, proAvailable: false };
   try {
-    const activation = await activateChatGptEffortMenu(page, effortButton, { settleMs: options.settleMs });
+    let activation = await activateChatGptEffortMenu(page, effortButton, { settleMs: options.settleMs });
     options.signal?.throwIfAborted();
+    // Pin the requested row family when the caller owns the selection (the live
+    // inspection mirrors the smoke test's family choice). Slider-only pickers have no
+    // rows and are read as-is.
+    if (options.selectFamily !== undefined
+      && await activation.menu.locator(CHATGPT_EFFORT_ITEM_SELECTOR).count() > 0) {
+      activation = await selectChatGptModelFamily(activation, options.selectFamily, () =>
+        activateChatGptEffortMenu(page, effortButton!, { settleMs: options.settleMs }));
+      options.signal?.throwIfAborted();
+    }
     return await readChatGptEffortCapabilities(activation, options);
   } catch (error) {
     await options.onFailureBeforeCleanup?.(error);

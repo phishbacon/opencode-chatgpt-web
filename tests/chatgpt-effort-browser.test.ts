@@ -203,7 +203,7 @@ test.skipIf(!process.env.CHATGPT_DOM_TEST_BROWSER)("dated power and explicit pic
   } finally { await browser.close(); }
 }, 30_000);
 
-for (const scenario of ["hydrate", "shrink", "locked", "pro-disappears"])
+for (const scenario of ["hydrate", "hydrate-full", "shrink", "locked", "pro-disappears"])
 test.skipIf(!process.env.CHATGPT_DOM_TEST_BROWSER)(`real slider ${scenario} keeps the requested available effort`, async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHATGPT_DOM_TEST_BROWSER, headless: true });
   try {
@@ -223,7 +223,7 @@ test.skipIf(!process.env.CHATGPT_DOM_TEST_BROWSER)(`real slider ${scenario} keep
           opens++; menu.hidden=false; control.setAttribute('aria-expanded','true');
           if(opens>1&&(scenario==='shrink'||scenario==='pro-disappears'))max=3;
           value=Math.min(value,max); render(scenario==='hydrate'&&opens===1?4:max+1);
-          if(scenario==='hydrate'&&opens===1)setTimeout(()=>{max=3;render()},100);
+          if((scenario==='hydrate'||scenario==='hydrate-full')&&opens===1)setTimeout(()=>{max=3;render()},100);
         };
         document.addEventListener('keydown',e=>{
           if(e.key==='Escape'){menu.hidden=true;control.setAttribute('aria-expanded','false');control.textContent=['Instant','Medium','High','Extra High','Pro'][value];}
@@ -231,7 +231,9 @@ test.skipIf(!process.env.CHATGPT_DOM_TEST_BROWSER)(`real slider ${scenario} keep
         });
         render();
       </script>`);
-    if (scenario === "hydrate") {
+    if (scenario === "hydrate" || scenario === "hydrate-full") {
+      // hydrate-full first paints a consistent five-stop Pro range and then settles at
+      // four stops; the probe must wait for that range instead of caching the Pro stops.
       expect(await detectChatGptAccountCapabilities(page)).toEqual({ solAvailable: true, extraHighAvailable: true, proAvailable: false });
     } else {
       const worker = Object.create(ChatGptBrowserWorker.prototype) as any;

@@ -66,3 +66,77 @@ test.skipIf(!browserPath)("only a unique recognized Think control proves a Luna 
     expect(await page.locator('#prompt-textarea').innerText()).toBe('Keep my draft');
   } finally { await browser.close(); }
 }, 60_000);
+
+test.skipIf(!browserPath)("setup reads the turn row's effort range, not a bundled Latest row's wider slider", async () => {
+  const browser = await chromium.launch({ executablePath: browserPath, headless: true });
+  try {
+    const page = await browser.newPage();
+    // The live picker (2026-12-28) opens on a bundled Latest row ("6.2 Sol + 6 Pro") whose
+    // power slider spans five stops, while the explicit "6" row turn selection uses stops
+    // at High. Reading the bundled range reported Extra High and Pro for an account whose
+    // composer refuses both, and Bigger Context staging then planned around them.
+    await page.setContent(`<form><div id="prompt-textarea" contenteditable="true">Draft</div>
+      <button type="button" data-composer-navigation-target="reasoning" data-selected-reasoning-effort="medium" aria-haspopup="menu" aria-controls="picker" aria-expanded="false">Medium</button></form>
+      <div id="picker" role="menu" data-model-picker-view="simple" hidden>
+        <div id="slider-pane" data-active="true">
+          <div role="menuitem" data-model-picker-view-toggle="true" tabindex="0"><div data-menu-row-content="true"><span>Choose model</span></div></div>
+          <div role="menuitem" aria-describedby="status hint" data-reasoning-slider="true" tabindex="-1">
+            <div data-menu-row-content="true"><span><div data-model-picker-power-slider style="height:30px;width:250px"></div></span></div>
+          </div>
+          <span aria-live="polite" id="status" role="status"></span>
+          <span id="hint">Use Left and Right arrow keys to adjust power</span>
+        </div>
+        <div id="rows-pane" data-active="false" aria-hidden="true" inert>
+          <div role="menuitemradio" aria-checked="true" data-family="6.2" tabindex="-1"><div data-menu-row-content="true"><span>Latest</span></div></div>
+          <div role="menuitemradio" aria-checked="false" data-family="6" tabindex="-1"><div data-menu-row-content="true"><span>6</span></div></div>
+        </div>
+      </div>
+      <script>
+        const ranges = { "6.2": ["Instant", "Medium", "High", "Extra High", "Pro"], "6": ["Instant", "Medium", "High"] };
+        let family = "6.2", value = 1;
+        const control = document.querySelector("button"), menu = document.querySelector("#picker");
+        const sliderPane = document.querySelector("#slider-pane"), rowsPane = document.querySelector("#rows-pane");
+        function render() {
+          const efforts = ranges[family];
+          value = Math.min(value, efforts.length - 1);
+          document.querySelector("[data-model-picker-power-slider]").innerHTML =
+            '<span data-orientation="horizontal" aria-disabled="false">'
+            + efforts.map((_, i) => '<span data-selected="' + (i <= value) + '"></span>').join("")
+            + '<span role="slider" aria-hidden="true" aria-valuemin="0" aria-valuemax="' + (efforts.length - 1) + '" aria-valuenow="' + value + '"></span></span>';
+          document.querySelector("#status").textContent = (family === "6.2" ? "6.2" : "6") + " " + efforts[value] + ", " + (value + 1) + ".";
+        }
+        function showSlider() {
+          rowsPane.hidden = true; rowsPane.setAttribute("aria-hidden", "true"); rowsPane.inert = true;
+          sliderPane.hidden = false; sliderPane.removeAttribute("aria-hidden");
+          render();
+        }
+        function showRows() {
+          sliderPane.hidden = true; sliderPane.setAttribute("aria-hidden", "true");
+          rowsPane.hidden = false; rowsPane.removeAttribute("aria-hidden"); rowsPane.inert = false;
+        }
+        control.onclick = () => { menu.hidden = false; control.setAttribute("aria-expanded", "true"); showSlider(); };
+        document.querySelector('[data-model-picker-view-toggle="true"]').onclick = () => showRows();
+        for (const row of document.querySelectorAll('[role="menuitemradio"]')) {
+          row.onclick = () => {
+            family = row.dataset.family;
+            for (const other of document.querySelectorAll('[role="menuitemradio"]')) {
+              other.setAttribute("aria-checked", String(other === row));
+            }
+            showSlider();
+          };
+        }
+        render();
+        document.addEventListener("keydown", event => {
+          if (event.key === "Escape") {
+            menu.hidden = true; control.setAttribute("aria-expanded", "false");
+            control.textContent = ranges[family][value];
+          }
+        });
+      </script>`);
+    expect(await detectChatGptAccountCapabilities(page, { ...probe, selectFamily: "6" })).toEqual({
+      solAvailable: true, extraHighAvailable: false, proAvailable: false,
+    });
+    expect(await page.locator('#picker').isVisible()).toBeFalse();
+    expect(await page.locator('[role="menuitemradio"][aria-checked="true"]').innerText()).toBe("6");
+  } finally { await browser.close(); }
+}, 30_000);

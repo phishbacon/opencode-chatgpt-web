@@ -1900,7 +1900,7 @@ test("capability inspection records open slider state in safe logs before Escape
       return read(document.querySelector("[data-model-reasoning-effort-slider]")!);
     },
   };
-  const ownedMenu = { isVisible: async () => pickerOpen, locator: () => ({ waitFor: () => new Promise<void>(() => {}) }) };
+  const ownedMenu = { isVisible: async () => pickerOpen, locator: () => ({ count: async () => 0, waitFor: () => new Promise<void>(() => {}) }) };
   const hiddenSurface = {
     filter() { return this; },
     last() { return this; },

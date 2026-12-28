@@ -3918,6 +3918,11 @@ export class ChatGptBrowserWorker {
       const url = page.url();
       const capabilities = await detectChatGptAccountCapabilities(page, {
         onFailureBeforeCleanup: captureFailure,
+        // GPT-5.6 Sol was retired on 2026-12-23; probe a family whose Sol row still
+        // exists — the same family the smoke test selects. Reading whatever row the
+        // picker opened on trusted a bundled Latest row's wider slider and recorded
+        // Extra High and Pro on accounts whose turn rows stop at High.
+        selectFamily: "6",
       });
       await captureDiagnostic("capability-inspection-succeeded");
       completed = true;
